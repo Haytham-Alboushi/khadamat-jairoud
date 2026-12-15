@@ -1628,18 +1628,45 @@
           .map((m) => (m.role === 'user' ? 'المستخدم: ' : 'المساعد: ') + m.text.slice(0, 400))
           .join('\n');
         const payload = {
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{
+                // --- بداية الكود الجديد (يستبدل تعريف payload القديم فقط) ---
+        const nowStr = new Date().toLocaleString('ar-SY', {
+          timeZone: 'Asia/Damascus',
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const formattedHistory = chatLog.slice(-8).map(item => ({
+          role: item.role === 'bot' ? 'model' : 'user',
+          parts: [{ text: item.text }]
+        }));
+
+        const payload = {
+          systemInstruction: {
             parts: [{
-              text:
-                'بيانات التطبيق الحالية:\n' + buildAIContext() + '\n\n' +
-                (history
-                  ? 'المحادثة السابقة (للسياق فقط، والمرجع الوحيد للحقائق هو بيانات التطبيق أعلاه):\n' + history + '\n\n'
-                  : '') +
-                'سؤال المستخدم: ' + question
+              text: SYSTEM_PROMPT +
+                '\n\nالوقت والتاريخ الحالي في جيرود: ' + nowStr +
+                '\n\nبيانات التطبيق الحالية:\n' + buildAIContext()
             }]
-          }]
+          },
+          contents: [
+            ...formattedHistory,
+            { role: 'user', parts: [{ text: question }] }
+          ]
         };
+        // --- نهاية الكود الجديد ---
+
+        // هذا الجزء يبقى كما هو تماماً بدون أي تغيير 👇
+        const res = await fetch(CFG.WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+
         const res = await fetch(CFG.WORKER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
