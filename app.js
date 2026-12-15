@@ -1629,7 +1629,7 @@
           .slice(-MAX_HISTORY)
           .map((m) => (m.role === 'user' ? 'المستخدم: ' : 'المساعد: ') + m.text.slice(0, 400))
           .join('\n');
-        const payload = {
+       
                 // --- بداية الكود الجديد (يستبدل تعريف payload القديم فقط) ---
         const nowStr = new Date().toLocaleString('ar-SY', {
           timeZone: 'Asia/Damascus',
