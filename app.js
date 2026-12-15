@@ -1058,7 +1058,8 @@
 
       logTelemetry(state.dataSource, raw, { rejectedAds });
 
-      setStatus(silent ? '' : 'تم تحديث المعلومات بنجاح');
+     setStatus('');
+
       trackVisit();
     } catch (err) {
       state.lastError = err?.message || 'خطأ غير معروف';
