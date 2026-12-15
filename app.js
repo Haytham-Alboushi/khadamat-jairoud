@@ -326,8 +326,8 @@
     const s = state.settings;
     document.title = text(s.app_name, 'خدمات جيرود');
     if ($('app-name')) $('app-name').textContent = text(s.app_name, 'خدمات جيرود');
-    if ($('welcome-message'))
-      $('welcome-message').textContent = text(s.welcome_message, 'أخبار وخدمات أهل جيرود، أولاً بأول');
+     if ($('welcome-message')) $('welcome-message').style.display = 'none';
+
     if ($('install-title'))
       $('install-title').textContent = text(
         s.install_prompt_title,
