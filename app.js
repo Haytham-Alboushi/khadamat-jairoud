@@ -579,7 +579,7 @@
     if (tel) { const a = create('a', 'call-button', 'اتصال'); a.href = tel; actions.append(a); }
     const map = mapURL(r);
     if (map) {
-      const a = create('a', 'small-link', 'الموقع');
+      const a = create('a', 'small-link', 'الموقع على الخريطة');
       a.href = map; a.target = '_blank'; a.rel = 'noopener noreferrer'; actions.append(a);
     }
     const share = create('button', 'small-link share-link', 'مشاركة');
