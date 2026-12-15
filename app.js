@@ -1661,13 +1661,7 @@
         };
         // --- نهاية الكود الجديد ---
 
-        // هذا الجزء يبقى كما هو تماماً بدون أي تغيير 👇
-        const res = await fetch(CFG.WORKER_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        });
+      
 
         const res = await fetch(CFG.WORKER_URL, {
           method: 'POST',
