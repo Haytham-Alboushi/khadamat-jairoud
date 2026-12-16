@@ -1656,3 +1656,12 @@ html.ai-chat-open body { overflow: hidden; overscroll-behavior: none; }
   .ai-dot { animation: aiDotFade 1.4s ease-in-out infinite !important; }
   @keyframes aiDotFade { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 }
+.brand img,
+#app-logo {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  aspect-ratio: 1 / 1 !important;
+  object-fit: cover !important;
+  flex-shrink: 0 !important;
+}
