@@ -1494,7 +1494,7 @@
             }]
           }]
         };
-const res = await fetch('https://vercel.app', {
+        const res = await fetch(['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join(''), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
