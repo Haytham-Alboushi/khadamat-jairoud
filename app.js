@@ -1888,46 +1888,83 @@
     } catch {}
   }
 
-    function assistantSound(kind) {
+     function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       audioCtx = audioCtx || new Ctx();
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
-      
-      const playNotes = (notes) => {
-        let offset = 0;
-        notes.forEach(([freq1, freq2, dur, vol]) => {
-          setTimeout(() => {
-            if (storedSoundsEnabled() && audioCtx?.state === 'running') {
-              try { tone(freq1, freq2, dur, vol); } catch {}
-            }
-          }, offset);
-          offset += dur * 850;
+
+      const roboVoice = (steps) => {
+        let now = audioCtx.currentTime;
+        steps.forEach(({ f1, f2, dur, type = 'sawtooth', vol = 0.035, gap = 0.02 }) => {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          osc.type = type; // صوت حنجرة الروبوت المعدنية
+          osc.frequency.setValueAtTime(f1, now);
+          osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+
+          // فلتر لتنعيم الصوت وجعله مشابهاً لروبوت إيمو
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1100, now);
+          filter.Q.setValueAtTime(2.5, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(filter).connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+          now += dur + gap;
         });
       };
 
       const emoVoices = {
-        // صوت فضولي عند التفكير (همم؟)
-        thinking: [[520, 680, 0.09, 0.025], [640, 880, 0.12, 0.025]],
-        // صوت نقر سريع لطيف عند الكتابة
-        writing: [[780, 920, 0.06, 0.018]],
-        // زقزقة سعادة مثل إيمو عند انتهاء الرد
-        complete: [[660, 880, 0.08, 0.03], [880, 1180, 0.09, 0.03], [1050, 1320, 0.14, 0.03]],
-        // صوت حزين لطيف عند الخطأ
-        error: [[480, 360, 0.12, 0.03], [350, 220, 0.18, 0.03]],
-        // صوت مفاجأة عند سحب الروبوت
-        dragStart: [[600, 950, 0.08, 0.025]],
-        // صوت ارتياح عند ترك الروبوت
-        dragEnd: [[820, 680, 0.07, 0.022], [720, 960, 0.09, 0.025]],
-        // صوت ضحكة/تفاعل عند لمس الروبوت
-        happy: [[740, 980, 0.07, 0.028], [980, 780, 0.07, 0.028], [880, 1240, 0.11, 0.03]]
+        // صوت "همممم؟" روبوتي فضولي متصاعد عند التفكير
+        thinking: [
+          { f1: 260, f2: 240, dur: 0.14, type: 'sawtooth', vol: 0.045, gap: 0.02 },
+          { f1: 245, f2: 460, dur: 0.28, type: 'sawtooth', vol: 0.05, gap: 0 }
+        ],
+        // تكتكة معالج سريعة أثناء الكتابة
+        writing: [
+          { f1: 520, f2: 680, dur: 0.045, type: 'square', vol: 0.02, gap: 0.03 },
+          { f1: 610, f2: 490, dur: 0.045, type: 'square', vol: 0.02, gap: 0 }
+        ],
+        // صوت فرح روبوتي (ووهوو!) عند اكتمال الإجابة
+        complete: [
+          { f1: 380, f2: 620, dur: 0.09, type: 'sawtooth', vol: 0.045, gap: 0.02 },
+          { f1: 540, f2: 880, dur: 0.11, type: 'sawtooth', vol: 0.05, gap: 0.02 },
+          { f1: 720, f2: 1150, dur: 0.18, type: 'triangle', vol: 0.055, gap: 0 }
+        ],
+        // ضحكة روبوتية متقطعة (هي-هي-هي!) عند لمس الروبوت
+        happy: [
+          { f1: 450, f2: 720, dur: 0.07, type: 'sawtooth', vol: 0.045, gap: 0.03 },
+          { f1: 520, f2: 820, dur: 0.07, type: 'sawtooth', vol: 0.045, gap: 0.03 },
+          { f1: 600, f2: 980, dur: 0.13, type: 'sawtooth', vol: 0.05, gap: 0 }
+        ],
+        // صوت انزعاج روبوتي منخفض (أووه...) عند الخطأ
+        error: [
+          { f1: 320, f2: 210, dur: 0.18, type: 'sawtooth', vol: 0.05, gap: 0.03 },
+          { f1: 220, f2: 140, dur: 0.25, type: 'sawtooth', vol: 0.05, gap: 0 }
+        ],
+        // شهقة تفاجؤ روبوتية عند سحب الروبوت بإصبعك
+        dragStart: [
+          { f1: 340, f2: 790, dur: 0.11, type: 'sawtooth', vol: 0.045, gap: 0 }
+        ],
+        // تنهيدة ارتياح عند تركه
+        dragEnd: [
+          { f1: 640, f2: 390, dur: 0.13, type: 'sawtooth', vol: 0.04, gap: 0 }
+        ]
       };
 
-      if (emoVoices[kind]) playNotes(emoVoices[kind]);
+      if (emoVoices[kind]) roboVoice(emoVoices[kind]);
     } catch {}
   }
+
 
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
