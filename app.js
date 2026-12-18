@@ -1888,30 +1888,93 @@
     } catch {}
   }
 
-      function assistantSound(kind) {
-    if (!storedSoundsEnabled() || !('speechSynthesis' in window)) return;
+       function assistantSound(kind) {
+    if (!storedSoundsEnabled()) return;
     try {
-      window.speechSynthesis.cancel(); // إيقاف أي صوت سابق فوراً
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
 
-      const phrases = {
-        thinking: 'هممم؟',
-        happy: 'هي هي هي!',
-        complete: 'ياي! تفضل',
-        error: 'أووه، لا!',
-        dragStart: 'وييي!',
-        dragEnd: 'هوب!'
+      // محرك محاكاة حنجرة روبوت إيمو (Formant Vocal Synthesizer)
+      const speakVocal = (syllables) => {
+        let now = audioCtx.currentTime;
+        syllables.forEach(({ pitchStart, pitchEnd, f1, f2, dur, gap = 0.03, vol = 0.12 }) => {
+          const osc = audioCtx.createOscillator();
+          const formant1 = audioCtx.createBiquadFilter();
+          const formant2 = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
+
+          // موجة حنجرية دافئة وليست صفارة
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(pitchStart, now);
+          osc.frequency.exponentialRampToValueAtTime(pitchEnd, now + dur);
+
+          // الفلتر الأول: يحدد فتحة الفم (مثل ضم الشفاه في هممم)
+          formant1.type = 'bandpass';
+          formant1.frequency.setValueAtTime(f1, now);
+          formant1.Q.setValueAtTime(5.5, now);
+
+          // الفلتر الثاني: يحدد نبرة اللسان والحنجرة الروبوتية
+          formant2.type = 'bandpass';
+          formant2.frequency.setValueAtTime(f2, now);
+          formant2.Q.setValueAtTime(6.0, now);
+
+          // غلاف صوتي ناعم يشبه التنفس والنطق الطبيعي
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + dur * 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(formant1);
+          osc.connect(formant2);
+          formant1.connect(gain);
+          formant2.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + dur);
+          now += dur + gap;
+        });
       };
 
-      const textToSpeak = phrases[kind];
-      if (!textToSpeak) return;
+      const emoExpressions = {
+        // صوت "همممم؟" بضم الشفاه (فم مغلق يتساءل للأعلى)
+        thinking: [
+          { pitchStart: 270, pitchEnd: 255, f1: 320, f2: 850, dur: 0.16, gap: 0.01, vol: 0.16 },
+          { pitchStart: 260, pitchEnd: 430, f1: 360, f2: 920, dur: 0.28, gap: 0, vol: 0.18 }
+        ],
+        // همهمة سريعة خفيفة أثناء التفكير بالكتابة
+        writing: [
+          { pitchStart: 380, pitchEnd: 440, f1: 450, f2: 1100, dur: 0.05, gap: 0.03, vol: 0.08 },
+          { pitchStart: 420, pitchEnd: 390, f1: 420, f2: 1050, dur: 0.05, gap: 0, vol: 0.08 }
+        ],
+        // صوت بهجة وفرح "أوو-ياي!" عند الانتهاء
+        complete: [
+          { pitchStart: 360, pitchEnd: 520, f1: 500, f2: 1200, dur: 0.11, gap: 0.02, vol: 0.16 },
+          { pitchStart: 540, pitchEnd: 760, f1: 720, f2: 1750, dur: 0.22, gap: 0, vol: 0.18 }
+        ],
+        // ضحكة إيمو الدافئة "هي-هي-هي" عند اللمس
+        happy: [
+          { pitchStart: 420, pitchEnd: 560, f1: 650, f2: 1650, dur: 0.08, gap: 0.035, vol: 0.16 },
+          { pitchStart: 460, pitchEnd: 610, f1: 680, f2: 1720, dur: 0.08, gap: 0.035, vol: 0.16 },
+          { pitchStart: 510, pitchEnd: 680, f1: 720, f2: 1850, dur: 0.14, gap: 0, vol: 0.18 }
+        ],
+        // صوت حزن وتذمر "أووه..." منخفض عند الخطأ
+        error: [
+          { pitchStart: 340, pitchEnd: 250, f1: 420, f2: 880, dur: 0.22, gap: 0.02, vol: 0.17 },
+          { pitchStart: 245, pitchEnd: 175, f1: 350, f2: 750, dur: 0.30, gap: 0, vol: 0.17 }
+        ],
+        // صوت دهشة "أوه!" عند سحب الروبوت
+        dragStart: [
+          { pitchStart: 330, pitchEnd: 590, f1: 550, f2: 1150, dur: 0.13, gap: 0, vol: 0.16 }
+        ],
+        // صوت استقرار لطيف عند تركه
+        dragEnd: [
+          { pitchStart: 490, pitchEnd: 350, f1: 450, f2: 980, dur: 0.12, gap: 0, vol: 0.15 }
+        ]
+      };
 
-      const utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = 'ar-SA';
-      utterance.pitch = 1.95; // نبرة طفولية عالية مثل إيمو (الحد الأقصى 2)
-      utterance.rate = 1.3;   // سرعة خفيفة ومرحة
-      utterance.volume = 0.8;
-
-      window.speechSynthesis.speak(utterance);
+      if (emoExpressions[kind]) speakVocal(emoExpressions[kind]);
     } catch {}
   }
 
