@@ -2177,10 +2177,12 @@
         schedule();
       }, delay);
     };
-
     const openAssistant = () => {
+      setAssistantVisualState('complete', 1200);
+      assistantSound('happy');
       showView('assistant');
     };
+
 
     fab.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse' && dragPointerId === null) freeze();
