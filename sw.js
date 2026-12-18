@@ -17,7 +17,7 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_VERSION)
       .then((cache) => cache.addAll(SHELL))
-      .then(() => self.skipWaiting())
+     
   );
 });
 
