@@ -2050,7 +2050,9 @@
     try { tone(420, 640, 0.18, 0.018); } catch {}
   }
 
-  function setupSounds() {
+    function setupSounds() {
+    document.addEventListener('pointerdown', resumeAudioFromGesture, { passive: true });
+    document.addEventListener('touchstart', resumeAudioFromGesture, { passive: true });
     const select = $('sound-select');
     if (select) {
       try { soundPreference = localStorage.getItem('jeroud-sound') === 'off' ? 'off' : 'on'; }
