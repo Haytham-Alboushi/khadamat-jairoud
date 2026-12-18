@@ -1887,11 +1887,10 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-    let cachedBotVoice = null;
+     let cachedBotVoice = null;
   function getBestBotVoice() {
     if (cachedBotVoice) return cachedBotVoice;
     const voices = window.speechSynthesis?.getVoices() || [];
-    // الأولوية للصوت الأنثوي الناعم لأنه يتحول لصوت "كيوت" عند رفع الطبقة
     cachedBotVoice =
       voices.find((v) => /female|samantha|victoria|karen|moira|tessa|google uk english female/i.test(v.name) && v.lang.startsWith('en')) ||
       voices.find((v) => /google us english|ava|allison|natural|premium/i.test(v.name) && v.lang.startsWith('en')) ||
@@ -1904,28 +1903,48 @@
     window.speechSynthesis.onvoiceschanged = () => { cachedBotVoice = null; getBestBotVoice(); };
   }
 
+  // إضافة رنين روبوتي ناعم جداً في الخلفية ليعطي طابع إيمو
+  function playSubtleChirp(f1, f2, dur) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f1, t);
+      osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.035, t + dur * 0.3);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    } catch {}
+  }
+
   function assistantSound(kind) {
     if (!storedSoundsEnabled() || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
 
-      const cuteDroidLibrary = {
-        // صوت النقر: زقزقة لطيفة وخاطفة جداً (بيب-بيب!)
-        happy:     { text: 'pip-pip!',       pitch: 2.0,  rate: 1.75 },
-        // صوت التفكير: همهمة فضولية ناعمة (هممم؟)
-        thinking:  { text: 'hmm? uh-huh?',   pitch: 1.95, rate: 1.15 },
-        // صوت اكتمال الإجابة: فرحة طفولية لطيفة (ياي! تادا!)
-        complete:  { text: 'yay! ta-da!',    pitch: 2.0,  rate: 1.45 },
-        // صوت الخطأ: تذمر لطيف وحزين (أووه...)
-        error:     { text: 'uh-oh... awww.', pitch: 1.50, rate: 0.90 },
-        // صوت السحب: شهقة دهشة لطيفة (وييي!)
-        dragStart: { text: 'wheee!',         pitch: 2.0,  rate: 1.80 },
-        // صوت الإفلات: قفزة ناعمة (بوب!)
-        dragEnd:   { text: 'boop!',          pitch: 1.95, rate: 1.55 }
+      // كلمات متصلة بدون شرطات (-) لمنع التهجئة وجعل الصوت سلساً كالماء
+      const smoothEmo = {
+        happy:     { text: 'yooohooo!',   pitch: 2.0,  rate: 1.55, chirp: [900, 1450, 0.14] },
+        thinking:  { text: 'mmhmmm?',     pitch: 1.90, rate: 1.05, chirp: [520, 780, 0.22] },
+        complete:  { text: 'woohooo!',    pitch: 2.0,  rate: 1.40, chirp: [850, 1600, 0.18] },
+        error:     { text: 'awwww',       pitch: 1.45, rate: 0.85, chirp: [550, 320, 0.25] },
+        dragStart: { text: 'wheeeee!',    pitch: 2.0,  rate: 1.65, chirp: [750, 1550, 0.15] },
+        dragEnd:   { text: 'booop!',      pitch: 1.95, rate: 1.45, chirp: [1100, 750, 0.12] }
       };
 
-      const item = cuteDroidLibrary[kind];
+      const item = smoothEmo[kind];
       if (!item) return;
+
+      // تشغيل الرنين الروبوتي الخفيف بالتزامن مع النطق السلس
+      if (item.chirp) playSubtleChirp(...item.chirp);
 
       const u = new SpeechSynthesisUtterance(item.text);
       const bestVoice = getBestBotVoice();
@@ -1938,7 +1957,8 @@
       window.speechSynthesis.speak(u);
     } catch {}
   }
-  
+
+
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
     const labels = {
