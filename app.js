@@ -1891,7 +1891,6 @@
   function getBestBotVoice() {
     if (cachedBotVoice) return cachedBotVoice;
     const voices = window.speechSynthesis?.getVoices() || [];
-    // البحث عن أنقى محرك صوتي عالي الجودة متاح في هاتف المستخدم
     cachedBotVoice =
       voices.find((v) => /google us english|samantha|ava|allison|natural|premium/i.test(v.name) && v.lang.startsWith('en')) ||
       voices.find((v) => v.lang.startsWith('en-US')) ||
@@ -1909,14 +1908,19 @@
     try {
       window.speechSynthesis.cancel();
 
-      // استخدام الفواصل وعلامات الترقيم لإجبار المحرك على إخراج نبرة تعبيرية حية
       const emoLibrary = {
-        thinking:  { text: 'mmm... uh-huh?', pitch: 1.85, rate: 1.15 },
-        happy:     { text: 'tee-hee! he-he!', pitch: 2.0,  rate: 1.45 },
-        complete:  { text: 'ta-da! woo-hoo!', pitch: 1.95, rate: 1.35 },
-        error:     { text: 'uh-oh... awww.', pitch: 1.35, rate: 0.90 },
-        dragStart: { text: 'wheeeee!', pitch: 2.0,  rate: 1.55 },
-        dragEnd:   { text: 'boop!', pitch: 1.80, rate: 1.30 }
+        // صوت النقر على الروبوت: زقزقة فرح خاطفة وناعمة بدون حروف حادة
+        happy:     { text: 'ooh-hoo!',      pitch: 2.0,  rate: 1.65 },
+        // صوت التفكير: همهمة فضولية دافئة
+        thinking:  { text: 'hmm... uh-huh?', pitch: 1.80, rate: 1.10 },
+        // صوت اكتمال الإجابة: نغمة إنجاز مبهجة
+        complete:  { text: 'woo-hoo! yay!',  pitch: 1.95, rate: 1.45 },
+        // صوت الخطأ: تنهيدة حزن لطيفة وبطيئة
+        error:     { text: 'oh-no... aww.',  pitch: 1.30, rate: 0.85 },
+        // صوت سحب الروبوت بالإصبع: شهقة دهشة سريعة
+        dragStart: { text: 'wheee!',         pitch: 2.0,  rate: 1.75 },
+        // صوت إفلات الروبوت: قفزة صغيرة ناعمة
+        dragEnd:   { text: 'boop!',          pitch: 1.85, rate: 1.50 }
       };
 
       const item = emoLibrary[kind];
@@ -1928,13 +1932,14 @@
       u.lang = 'en-US';
       u.pitch = item.pitch;
       u.rate = item.rate;
-      u.volume = 1.0; // أعلى مستوى صوت ممكن
+      u.volume = 1.0;
 
       window.speechSynthesis.speak(u);
     } catch {}
   }
 
-      function setAssistantVisualState(status, resetAfter = 0) {
+  
+  function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
     const labels = {
       idle: 'خدمات جيرود بين يديك',
