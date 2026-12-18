@@ -1896,72 +1896,80 @@
       audioCtx = audioCtx || new Ctx();
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
 
-      const roboVoice = (steps) => {
-        let now = audioCtx.currentTime;
-        steps.forEach(({ f1, f2, dur, type = 'sawtooth', vol = 0.035, gap = 0.02 }) => {
-          const osc = audioCtx.createOscillator();
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
+      const playSynthBot = (syllables) => {
+        let t = audioCtx.currentTime;
+        syllables.forEach(({ f1, f2, dur, modFreq = 45, modDepth = 120, vol = 0.04, gap = 0.025 }) => {
+          const carrier = audioCtx.createOscillator();
+          const modulator = audioCtx.createOscillator();
+          const modGain = audioCtx.createGain();
+          const mainGain = audioCtx.createGain();
 
-          osc.type = type; // صوت حنجرة الروبوت المعدنية
-          osc.frequency.setValueAtTime(f1, now);
-          osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+          // مذبذب التعديل لإعطاء النبرة المعدنية الروبوتية الأصيلة
+          modulator.type = 'sine';
+          modulator.frequency.setValueAtTime(modFreq, t);
+          modGain.gain.setValueAtTime(modDepth, t);
 
-          // فلتر لتنعيم الصوت وجعله مشابهاً لروبوت إيمو
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(1100, now);
-          filter.Q.setValueAtTime(2.5, now);
+          // الصوت الأساسي
+          carrier.type = 'triangle';
+          carrier.frequency.setValueAtTime(f1, t);
+          carrier.frequency.exponentialRampToValueAtTime(f2, t + dur);
 
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          mainGain.gain.setValueAtTime(0.001, t);
+          mainGain.gain.linearRampToValueAtTime(vol, t + 0.012);
+          mainGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
-          osc.connect(filter).connect(gain).connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + dur);
-          now += dur + gap;
+          modulator.connect(modGain);
+          modGain.connect(carrier.frequency);
+          carrier.connect(mainGain).connect(audioCtx.destination);
+
+          modulator.start(t);
+          carrier.start(t);
+          modulator.stop(t + dur);
+          carrier.stop(t + dur);
+
+          t += dur + gap;
         });
       };
 
-      const emoVoices = {
-        // صوت "همممم؟" روبوتي فضولي متصاعد عند التفكير
+      const emoBots = {
+        // همهمة روبوتية متسائلة "هممم-بيب؟" عند التفكير
         thinking: [
-          { f1: 260, f2: 240, dur: 0.14, type: 'sawtooth', vol: 0.045, gap: 0.02 },
-          { f1: 245, f2: 460, dur: 0.28, type: 'sawtooth', vol: 0.05, gap: 0 }
+          { f1: 310, f2: 280, dur: 0.14, modFreq: 32, modDepth: 85, vol: 0.045, gap: 0.02 },
+          { f1: 330, f2: 690, dur: 0.22, modFreq: 55, modDepth: 160, vol: 0.05, gap: 0 }
         ],
-        // تكتكة معالج سريعة أثناء الكتابة
+        // تكتكة بيانات رقمية سريعة أثناء الكتابة
         writing: [
-          { f1: 520, f2: 680, dur: 0.045, type: 'square', vol: 0.02, gap: 0.03 },
-          { f1: 610, f2: 490, dur: 0.045, type: 'square', vol: 0.02, gap: 0 }
+          { f1: 850, f2: 1200, dur: 0.035, modFreq: 90, modDepth: 250, vol: 0.025, gap: 0.025 },
+          { f1: 1100, f2: 750, dur: 0.035, modFreq: 90, modDepth: 250, vol: 0.025, gap: 0 }
         ],
-        // صوت فرح روبوتي (ووهوو!) عند اكتمال الإجابة
+        // زقزقة انتصار روبوتية (تادا-بيب!) عند اكتمال الرد
         complete: [
-          { f1: 380, f2: 620, dur: 0.09, type: 'sawtooth', vol: 0.045, gap: 0.02 },
-          { f1: 540, f2: 880, dur: 0.11, type: 'sawtooth', vol: 0.05, gap: 0.02 },
-          { f1: 720, f2: 1150, dur: 0.18, type: 'triangle', vol: 0.055, gap: 0 }
+          { f1: 520, f2: 780, dur: 0.07, modFreq: 40, modDepth: 110, vol: 0.045, gap: 0.02 },
+          { f1: 680, f2: 1040, dur: 0.08, modFreq: 50, modDepth: 140, vol: 0.05, gap: 0.02 },
+          { f1: 920, f2: 1480, dur: 0.16, modFreq: 65, modDepth: 220, vol: 0.055, gap: 0 }
         ],
-        // ضحكة روبوتية متقطعة (هي-هي-هي!) عند لمس الروبوت
+        // ضحكة إيمو الروبوتية المتقطعة (بي-بي-بوو!) عند اللمس
         happy: [
-          { f1: 450, f2: 720, dur: 0.07, type: 'sawtooth', vol: 0.045, gap: 0.03 },
-          { f1: 520, f2: 820, dur: 0.07, type: 'sawtooth', vol: 0.045, gap: 0.03 },
-          { f1: 600, f2: 980, dur: 0.13, type: 'sawtooth', vol: 0.05, gap: 0 }
+          { f1: 620, f2: 980, dur: 0.06, modFreq: 60, modDepth: 180, vol: 0.045, gap: 0.025 },
+          { f1: 720, f2: 1120, dur: 0.06, modFreq: 65, modDepth: 190, vol: 0.045, gap: 0.025 },
+          { f1: 840, f2: 1380, dur: 0.12, modFreq: 75, modDepth: 240, vol: 0.05, gap: 0 }
         ],
-        // صوت انزعاج روبوتي منخفض (أووه...) عند الخطأ
+        // صوت حزن/خطأ روبوتي هابط (بووو-أوه)
         error: [
-          { f1: 320, f2: 210, dur: 0.18, type: 'sawtooth', vol: 0.05, gap: 0.03 },
-          { f1: 220, f2: 140, dur: 0.25, type: 'sawtooth', vol: 0.05, gap: 0 }
+          { f1: 460, f2: 310, dur: 0.15, modFreq: 25, modDepth: 90, vol: 0.05, gap: 0.03 },
+          { f1: 300, f2: 160, dur: 0.24, modFreq: 18, modDepth: 70, vol: 0.05, gap: 0 }
         ],
-        // شهقة تفاجؤ روبوتية عند سحب الروبوت بإصبعك
+        // شهقة تفاجؤ عند سحبه (وييي!)
         dragStart: [
-          { f1: 340, f2: 790, dur: 0.11, type: 'sawtooth', vol: 0.045, gap: 0 }
+          { f1: 420, f2: 1150, dur: 0.11, modFreq: 70, modDepth: 210, vol: 0.045, gap: 0 }
         ],
-        // تنهيدة ارتياح عند تركه
+        // صوت استقرار عند تركه (بوب!)
         dragEnd: [
-          { f1: 640, f2: 390, dur: 0.13, type: 'sawtooth', vol: 0.04, gap: 0 }
+          { f1: 880, f2: 490, dur: 0.09, modFreq: 45, modDepth: 130, vol: 0.045, gap: 0 }
         ]
       };
 
-      if (emoVoices[kind]) roboVoice(emoVoices[kind]);
+      if (emoBots[kind]) playSynthBot(emoBots[kind]);
     } catch {}
   }
 
