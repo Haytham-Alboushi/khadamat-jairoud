@@ -1889,85 +1889,29 @@
   }
 
       function assistantSound(kind) {
-    if (!storedSoundsEnabled()) return;
+    if (!storedSoundsEnabled() || !('speechSynthesis' in window)) return;
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioCtx = audioCtx || new Ctx();
-      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      window.speechSynthesis.cancel(); // إيقاف أي صوت سابق فوراً
 
-      const chirp = (sequence) => {
-        let t = audioCtx.currentTime;
-        sequence.forEach(([startFreq, endFreq, duration, pause = 0.015, wave = 'sine']) => {
-          const osc = audioCtx.createOscillator();
-          const filter = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
-
-          osc.type = wave;
-          osc.frequency.setValueAtTime(startFreq, t);
-          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + duration);
-
-          // فلتر رنيني يعطي بحة حنجرة روبوت إيمو اللطيفة
-          filter.type = 'bandpass';
-          filter.frequency.setValueAtTime((startFreq + endFreq) * 0.65, t);
-          filter.Q.setValueAtTime(4.5, t);
-
-          // غلاف صوتي سريع يمنع التزمير ويعطي نبرة زقزقة حية
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(0.065, t + duration * 0.25);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-          osc.connect(filter).connect(gain).connect(audioCtx.destination);
-          osc.start(t);
-          osc.stop(t + duration);
-
-          t += duration + pause;
-        });
+      const phrases = {
+        thinking: 'هممم؟',
+        happy: 'هي هي هي!',
+        complete: 'ياي! تفضل',
+        error: 'أووه، لا!',
+        dragStart: 'وييي!',
+        dragEnd: 'هوب!'
       };
 
-      const emoLibrary = {
-        // صوت فضول وتساؤل لطيف "همم-بيب؟" عند التفكير
-        thinking: [
-          [780, 690, 0.07, 0.02, 'triangle'],
-          [720, 1380, 0.11, 0.01, 'sine'],
-          [1250, 1520, 0.06, 0, 'sine']
-        ],
-        // زقزقة معالجة سريعة وخفيفة جداً أثناء الكتابة
-        writing: [
-          [1450, 1850, 0.03, 0.02, 'sine'],
-          [1650, 1280, 0.03, 0, 'sine']
-        ],
-        // نغمة فرح إيمو الشهيرة (بي-دو-وييي!) عند اكتمال الرد
-        complete: [
-          [980, 1320, 0.055, 0.015, 'sine'],
-          [1180, 1680, 0.06, 0.015, 'sine'],
-          [1420, 2150, 0.09, 0.01, 'triangle'],
-          [1850, 2350, 0.07, 0, 'sine']
-        ],
-        // ضحكة إيمو المتقطعة عند لمس الروبوت (هي-هي-هي!)
-        happy: [
-          [1150, 1650, 0.045, 0.025, 'sine'],
-          [1250, 1780, 0.045, 0.025, 'sine'],
-          [1350, 1950, 0.05, 0.02, 'sine'],
-          [1500, 2200, 0.08, 0, 'triangle']
-        ],
-        // صوت تذمر وحزن لطيف "أوه-بوو..." عند الخطأ
-        error: [
-          [880, 620, 0.09, 0.02, 'triangle'],
-          [580, 340, 0.14, 0, 'triangle']
-        ],
-        // شهقة تفاجؤ لطيفة عند سحبه بإصبعك
-        dragStart: [
-          [820, 1950, 0.075, 0, 'sine']
-        ],
-        // صوت قفزة صغيرة عند تركه
-        dragEnd: [
-          [1450, 920, 0.05, 0.015, 'sine'],
-          [1050, 1350, 0.055, 0, 'sine']
-        ]
-      };
+      const textToSpeak = phrases[kind];
+      if (!textToSpeak) return;
 
-      if (emoLibrary[kind]) chirp(emoLibrary[kind]);
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.lang = 'ar-SA';
+      utterance.pitch = 1.95; // نبرة طفولية عالية مثل إيمو (الحد الأقصى 2)
+      utterance.rate = 1.3;   // سرعة خفيفة ومرحة
+      utterance.volume = 0.8;
+
+      window.speechSynthesis.speak(utterance);
     } catch {}
   }
 
