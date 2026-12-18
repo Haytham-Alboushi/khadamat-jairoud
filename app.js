@@ -1981,11 +1981,10 @@
         }
       });
     }
-    document.addEventListener('click', (e) => {
-      const fab = e.target.closest('#ai-fab');
-      if (fab?.dataset.dragged === 'true') return;
+       document.addEventListener('click', (e) => {
+      if (e.target.closest('#ai-fab')) return;
       if (e.target.closest('button, .call-button, .small-link, .quick-contacts a, .panel-heading a')) clickSound();
-    }, true);
+    }, true); 
   }
 
   function setupAssistantFab() {
