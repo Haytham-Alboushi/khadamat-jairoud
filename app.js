@@ -1888,7 +1888,7 @@
     } catch {}
   }
 
-     function assistantSound(kind) {
+      function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1896,83 +1896,80 @@
       audioCtx = audioCtx || new Ctx();
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
 
-      const playSynthBot = (syllables) => {
+      const chirp = (sequence) => {
         let t = audioCtx.currentTime;
-        syllables.forEach(({ f1, f2, dur, modFreq = 45, modDepth = 120, vol = 0.04, gap = 0.025 }) => {
-          const carrier = audioCtx.createOscillator();
-          const modulator = audioCtx.createOscillator();
-          const modGain = audioCtx.createGain();
-          const mainGain = audioCtx.createGain();
+        sequence.forEach(([startFreq, endFreq, duration, pause = 0.015, wave = 'sine']) => {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const gain = audioCtx.createGain();
 
-          // مذبذب التعديل لإعطاء النبرة المعدنية الروبوتية الأصيلة
-          modulator.type = 'sine';
-          modulator.frequency.setValueAtTime(modFreq, t);
-          modGain.gain.setValueAtTime(modDepth, t);
+          osc.type = wave;
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + duration);
 
-          // الصوت الأساسي
-          carrier.type = 'triangle';
-          carrier.frequency.setValueAtTime(f1, t);
-          carrier.frequency.exponentialRampToValueAtTime(f2, t + dur);
+          // فلتر رنيني يعطي بحة حنجرة روبوت إيمو اللطيفة
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime((startFreq + endFreq) * 0.65, t);
+          filter.Q.setValueAtTime(4.5, t);
 
-          mainGain.gain.setValueAtTime(0.001, t);
-          mainGain.gain.linearRampToValueAtTime(vol, t + 0.012);
-          mainGain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          // غلاف صوتي سريع يمنع التزمير ويعطي نبرة زقزقة حية
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.065, t + duration * 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-          modulator.connect(modGain);
-          modGain.connect(carrier.frequency);
-          carrier.connect(mainGain).connect(audioCtx.destination);
+          osc.connect(filter).connect(gain).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + duration);
 
-          modulator.start(t);
-          carrier.start(t);
-          modulator.stop(t + dur);
-          carrier.stop(t + dur);
-
-          t += dur + gap;
+          t += duration + pause;
         });
       };
 
-      const emoBots = {
-        // همهمة روبوتية متسائلة "هممم-بيب؟" عند التفكير
+      const emoLibrary = {
+        // صوت فضول وتساؤل لطيف "همم-بيب؟" عند التفكير
         thinking: [
-          { f1: 310, f2: 280, dur: 0.14, modFreq: 32, modDepth: 85, vol: 0.045, gap: 0.02 },
-          { f1: 330, f2: 690, dur: 0.22, modFreq: 55, modDepth: 160, vol: 0.05, gap: 0 }
+          [780, 690, 0.07, 0.02, 'triangle'],
+          [720, 1380, 0.11, 0.01, 'sine'],
+          [1250, 1520, 0.06, 0, 'sine']
         ],
-        // تكتكة بيانات رقمية سريعة أثناء الكتابة
+        // زقزقة معالجة سريعة وخفيفة جداً أثناء الكتابة
         writing: [
-          { f1: 850, f2: 1200, dur: 0.035, modFreq: 90, modDepth: 250, vol: 0.025, gap: 0.025 },
-          { f1: 1100, f2: 750, dur: 0.035, modFreq: 90, modDepth: 250, vol: 0.025, gap: 0 }
+          [1450, 1850, 0.03, 0.02, 'sine'],
+          [1650, 1280, 0.03, 0, 'sine']
         ],
-        // زقزقة انتصار روبوتية (تادا-بيب!) عند اكتمال الرد
+        // نغمة فرح إيمو الشهيرة (بي-دو-وييي!) عند اكتمال الرد
         complete: [
-          { f1: 520, f2: 780, dur: 0.07, modFreq: 40, modDepth: 110, vol: 0.045, gap: 0.02 },
-          { f1: 680, f2: 1040, dur: 0.08, modFreq: 50, modDepth: 140, vol: 0.05, gap: 0.02 },
-          { f1: 920, f2: 1480, dur: 0.16, modFreq: 65, modDepth: 220, vol: 0.055, gap: 0 }
+          [980, 1320, 0.055, 0.015, 'sine'],
+          [1180, 1680, 0.06, 0.015, 'sine'],
+          [1420, 2150, 0.09, 0.01, 'triangle'],
+          [1850, 2350, 0.07, 0, 'sine']
         ],
-        // ضحكة إيمو الروبوتية المتقطعة (بي-بي-بوو!) عند اللمس
+        // ضحكة إيمو المتقطعة عند لمس الروبوت (هي-هي-هي!)
         happy: [
-          { f1: 620, f2: 980, dur: 0.06, modFreq: 60, modDepth: 180, vol: 0.045, gap: 0.025 },
-          { f1: 720, f2: 1120, dur: 0.06, modFreq: 65, modDepth: 190, vol: 0.045, gap: 0.025 },
-          { f1: 840, f2: 1380, dur: 0.12, modFreq: 75, modDepth: 240, vol: 0.05, gap: 0 }
+          [1150, 1650, 0.045, 0.025, 'sine'],
+          [1250, 1780, 0.045, 0.025, 'sine'],
+          [1350, 1950, 0.05, 0.02, 'sine'],
+          [1500, 2200, 0.08, 0, 'triangle']
         ],
-        // صوت حزن/خطأ روبوتي هابط (بووو-أوه)
+        // صوت تذمر وحزن لطيف "أوه-بوو..." عند الخطأ
         error: [
-          { f1: 460, f2: 310, dur: 0.15, modFreq: 25, modDepth: 90, vol: 0.05, gap: 0.03 },
-          { f1: 300, f2: 160, dur: 0.24, modFreq: 18, modDepth: 70, vol: 0.05, gap: 0 }
+          [880, 620, 0.09, 0.02, 'triangle'],
+          [580, 340, 0.14, 0, 'triangle']
         ],
-        // شهقة تفاجؤ عند سحبه (وييي!)
+        // شهقة تفاجؤ لطيفة عند سحبه بإصبعك
         dragStart: [
-          { f1: 420, f2: 1150, dur: 0.11, modFreq: 70, modDepth: 210, vol: 0.045, gap: 0 }
+          [820, 1950, 0.075, 0, 'sine']
         ],
-        // صوت استقرار عند تركه (بوب!)
+        // صوت قفزة صغيرة عند تركه
         dragEnd: [
-          { f1: 880, f2: 490, dur: 0.09, modFreq: 45, modDepth: 130, vol: 0.045, gap: 0 }
+          [1450, 920, 0.05, 0.015, 'sine'],
+          [1050, 1350, 0.055, 0, 'sine']
         ]
       };
 
-      if (emoBots[kind]) playSynthBot(emoBots[kind]);
+      if (emoLibrary[kind]) chirp(emoLibrary[kind]);
     } catch {}
   }
-
 
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
