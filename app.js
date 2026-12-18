@@ -1375,81 +1375,39 @@
       }
     });
   }
-
   function buildAIContext() {
-    const lines = [];
-    const nl = nbSaved() || 'غير محدد';
-    lines.push(`الحي المختار حالياً للمستخدم: ${nl}`);
+    const out = [];
+    const nl = nbSaved();
+    if (nl) out.push(`حي المستخدم:${nl}`);
 
-    lines.push('', 'مواعيد المياه القادمة لكل الأحياء:');
     const now = Date.now();
-    const bestByNb = new Map();
+    const best = new Map();
     (state.data.Water || []).forEach((r) => {
       const nb = text(r.neighborhood);
-      if (!nb || !text(r.next_time)) return;
-      const parsed = safeDate(r.next_time);
-      const epoch = parsed ? damascusDateToEpoch(parsed) : NaN;
-      if (!Number.isFinite(epoch) || epoch <= now) return;
-      const prev = bestByNb.get(nb);
-      if (!prev || epoch < prev.epoch) bestByNb.set(nb, { r, epoch });
+      const ep = nb && text(r.next_time) ? damascusDateToEpoch(safeDate(r.next_time)) : NaN;
+      if (Number.isFinite(ep) && ep > now && (!best.has(nb) || ep < best.get(nb).ep)) best.set(nb, { r, ep });
     });
-    if (!bestByNb.size) {
-      lines.push('- لا توجد مواعيد مياه قادمة مسجلة.');
-    } else {
-      bestByNb.forEach(({ r, epoch }, nb) => {
-        const note = text(r.note) ? ` | ملاحظة: ${text(r.note)}` : '';
-        lines.push(`- حي ${nb}: ${fmtWaterSentence(epoch)} (${fmtRelative(epoch)})${note}`);
-      });
+    if (best.size) {
+      out.push('مياه:' + Array.from(best.entries()).map(([nb, { r, ep }]) => `${nb}:${fmtWaterSentence(ep)}${text(r.note) ? `(${text(r.note)})` : ''}`).join('؛'));
     }
 
-    lines.push('', 'الصيدليات المناوبة اليوم وغداً:');
     const pharm = pharmacySchedule();
-    if (!pharm.length) {
-      lines.push('- لا توجد مناوبات مسجلة.');
-    } else {
-      pharm.forEach(({ r, badge }) => {
-        const human = humanShiftTimes(r);
-        const status = badge === 'now' ? 'مناوبة الآن' : 'مناوبة قادمة';
-        const parts = [
-          `${status}`,
-          `الاسم: ${text(r.name)}`,
-          `نوع المناوبة: ${SHIFT_LABELS[shiftKind(r)]}`,
-          `تبدأ: ${human.start}`,
-          `تنتهي: ${human.end}`
-        ];
-        if (text(r.date)) parts.push(`التاريخ: ${normalizeDigits(text(r.date))}`);
-        if (text(r.neighborhood)) parts.push(`الحي: ${text(r.neighborhood)}`);
-        if (text(r.address)) parts.push(`العنوان: ${text(r.address)}`);
-        if (text(r.phone)) parts.push(`الهاتف: ${normalizeDigits(text(r.phone))}`);
-        lines.push(`- ${parts.join(' | ')}`);
-      });
+    if (pharm.length) {
+      out.push('صيدليات:' + pharm.map(({ r, badge }) => {
+        const h = humanShiftTimes(r);
+        return `${badge === 'now' ? '[الآن]' : ''}${text(r.name)}(${SHIFT_LABELS[shiftKind(r)]} ${h.start}-${h.end}${text(r.neighborhood) ? ',' + text(r.neighborhood) : ''}${text(r.phone) ? ',' + normalizeDigits(text(r.phone)) : ''})`;
+      }).join('؛'));
     }
 
-    lines.push('', 'أرقام الطوارئ والخدمات:');
-    if (!state.emergencyRows.length) {
-      lines.push('- لا توجد أرقام مسجلة.');
-    } else {
-      state.emergencyRows.forEach((r) => {
-        lines.push(`- ${text(r.name)} | الفئة: ${text(r.category, 'أرقام مهمة')} | الرقم: ${normalizeDigits(text(r.phone))}`);
-      });
+    if (state.emergencyRows.length) {
+      out.push('أرقام:' + state.emergencyRows.map((r) => `${text(r.name)}:${normalizeDigits(text(r.phone))}`).join('؛'));
     }
 
-    lines.push('', 'التنبيهات الفعالة:');
-    const alerts = (state.alerts || []).filter(
-      (r) => text(r['مفعل']) === 'نعم' && (text(r['العنوان']) || text(r['التفاصيل']))
-    );
-    if (!alerts.length) {
-      lines.push('- لا توجد تنبيهات حالياً.');
-    } else {
-      alerts.forEach((r) => {
-        const parts = [`النوع: ${text(r['النوع'], 'عادي')}`];
-        if (text(r['العنوان'])) parts.push(`العنوان: ${text(r['العنوان'])}`);
-        if (text(r['التفاصيل'])) parts.push(`التفاصيل: ${text(r['التفاصيل'])}`);
-        if (text(r['التاريخ'])) parts.push(`التاريخ: ${normalizeDigits(text(r['التاريخ']))}`);
-        lines.push(`- ${parts.join(' | ')}`);
-      });
+    const alerts = (state.alerts || []).filter((r) => text(r['مفعل']) === 'نعم' && (text(r['العنوان']) || text(r['التفاصيل'])));
+    if (alerts.length) {
+      out.push('تنبيهات:' + alerts.map((r) => `${text(r['العنوان'])}:${text(r['التفاصيل'])}`).join('؛'));
     }
-    return lines.join('\n');
+    return out.join('\n');
   }
 
   function setupAIAssistant() {
@@ -1485,7 +1443,7 @@
         const payload = {
           systemInstruction: {
             parts: [{
-              text: 'أنت المساعد الذكي لتطبيق خدمات جيرود. أجب باللغة العربية الفصحى المبسطة والواضحة لكبار السن. اعتمد حصراً وبشكل صارم على البيانات المرفقة أدناه فقط. لا تخترع أي موعد أو رقم أو معلومة غير موجودة في البيانات. إذا سُئلت عن شيء غير موجود في البيانات قل بوضوح: عذراً، هذه المعلومة غير متوفرة حالياً في بيانات التطبيق. يمنع استخدام أي رموز تعبيرية (Emojis) في إجابتك نهائياً. اجعل الإجابة قصيرة ومباشرة.'
+                      text: 'أنت المساعد الودود لتطبيق خدمات جيرود للمطور هيثم البوشي. أجب بالعربية الفصحى المبسطة وباختصار ومباشرة اعتماداً على البيانات المرفقة فقط دون اختراع أي موعد أو رقم، ودون رموز تعبيرية.'
             }]
           },
           contents: [{
