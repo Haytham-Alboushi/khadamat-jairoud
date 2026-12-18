@@ -1887,109 +1887,54 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
+  let cachedBotVoice = null;
+  function getBestBotVoice() {
+    if (cachedBotVoice) return cachedBotVoice;
+    const voices = window.speechSynthesis?.getVoices() || [];
+    // البحث عن أنقى محرك صوتي عالي الجودة متاح في هاتف المستخدم
+    cachedBotVoice =
+      voices.find((v) => /google us english|samantha|ava|allison|natural|premium/i.test(v.name) && v.lang.startsWith('en')) ||
+      voices.find((v) => v.lang.startsWith('en-US')) ||
+      voices.find((v) => v.lang.startsWith('en')) ||
+      null;
+    return cachedBotVoice;
+  }
 
-         function assistantSound(kind) {
-    if (!storedSoundsEnabled()) return;
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => { cachedBotVoice = null; getBestBotVoice(); };
+  }
+
+  function assistantSound(kind) {
+    if (!storedSoundsEnabled() || !('speechSynthesis' in window)) return;
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioCtx = audioCtx || new Ctx();
-      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      window.speechSynthesis.cancel();
 
-      const speakVocal = (syllables) => {
-        let now = audioCtx.currentTime;
-        // ضاغط صوتي لرفع الصوت لأقصى حد على الهاتف دون تشويش
-        const compressor = audioCtx.createDynamicsCompressor();
-        compressor.threshold.setValueAtTime(-18, now);
-        compressor.knee.setValueAtTime(12, now);
-        compressor.ratio.setValueAtTime(8, now);
-        compressor.attack.setValueAtTime(0.005, now);
-        compressor.release.setValueAtTime(0.15, now);
-        compressor.connect(audioCtx.destination);
-
-        syllables.forEach(({ pitchStart, pitchEnd, f1, f2, dur, gap = 0.03, vol = 0.85 }) => {
-          const osc = audioCtx.createOscillator();
-          const vibrato = audioCtx.createOscillator();
-          const vibGain = audioCtx.createGain();
-          const formant1 = audioCtx.createBiquadFilter();
-          const formant2 = audioCtx.createBiquadFilter();
-          const lowpass = audioCtx.createBiquadFilter();
-          const gain = audioCtx.createGain();
-
-          vibrato.frequency.setValueAtTime(6.5, now);
-          vibGain.gain.setValueAtTime(8, now);
-          vibrato.connect(vibGain);
-          vibGain.connect(osc.frequency);
-
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(pitchStart, now);
-          osc.frequency.exponentialRampToValueAtTime(pitchEnd, now + dur);
-
-          formant1.type = 'bandpass';
-          formant1.frequency.setValueAtTime(f1, now);
-          formant1.Q.setValueAtTime(3.0, now);
-
-          formant2.type = 'bandpass';
-          formant2.frequency.setValueAtTime(f2, now);
-          formant2.Q.setValueAtTime(3.5, now);
-
-          lowpass.type = 'lowpass';
-          lowpass.frequency.setValueAtTime(1500, now);
-
-          // رفع مستوى الصوت ليصبح مسموعاً بوضوح على مكبر صوت الهاتف
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(vol, now + dur * 0.2);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-          osc.connect(formant1);
-          osc.connect(formant2);
-          formant1.connect(lowpass);
-          formant2.connect(lowpass);
-          lowpass.connect(gain).connect(compressor);
-
-          vibrato.start(now);
-          osc.start(now);
-          vibrato.stop(now + dur);
-          osc.stop(now + dur);
-          now += dur + gap;
-        });
+      // استخدام الفواصل وعلامات الترقيم لإجبار المحرك على إخراج نبرة تعبيرية حية
+      const emoLibrary = {
+        thinking:  { text: 'mmm... uh-huh?', pitch: 1.85, rate: 1.15 },
+        happy:     { text: 'tee-hee! he-he!', pitch: 2.0,  rate: 1.45 },
+        complete:  { text: 'ta-da! woo-hoo!', pitch: 1.95, rate: 1.35 },
+        error:     { text: 'uh-oh... awww.', pitch: 1.35, rate: 0.90 },
+        dragStart: { text: 'wheeeee!', pitch: 2.0,  rate: 1.55 },
+        dragEnd:   { text: 'boop!', pitch: 1.80, rate: 1.30 }
       };
 
-      const emoExpressions = {
-        thinking: [
-          { pitchStart: 250, pitchEnd: 235, f1: 310, f2: 820, dur: 0.16, gap: 0.015, vol: 0.9 },
-          { pitchStart: 240, pitchEnd: 380, f1: 350, f2: 900, dur: 0.28, gap: 0, vol: 0.95 }
-        ],
-        writing: [
-          { pitchStart: 340, pitchEnd: 400, f1: 420, f2: 1020, dur: 0.05, gap: 0.03, vol: 0.55 },
-          { pitchStart: 380, pitchEnd: 350, f1: 400, f2: 980, dur: 0.05, gap: 0, vol: 0.55 }
-        ],
-        complete: [
-          { pitchStart: 320, pitchEnd: 440, f1: 460, f2: 1100, dur: 0.11, gap: 0.02, vol: 0.9 },
-          { pitchStart: 450, pitchEnd: 580, f1: 580, f2: 1380, dur: 0.20, gap: 0, vol: 0.95 }
-        ],
-        happy: [
-          { pitchStart: 270, pitchEnd: 330, f1: 420, f2: 980, dur: 0.06, gap: 0.04, vol: 0.85 },
-          { pitchStart: 290, pitchEnd: 350, f1: 450, f2: 1050, dur: 0.06, gap: 0.04, vol: 0.85 },
-          { pitchStart: 310, pitchEnd: 370, f1: 480, f2: 1120, dur: 0.08, gap: 0, vol: 0.9 }
-        ],
-        error: [
-          { pitchStart: 310, pitchEnd: 230, f1: 380, f2: 820, dur: 0.22, gap: 0.02, vol: 0.9 },
-          { pitchStart: 225, pitchEnd: 165, f1: 320, f2: 700, dur: 0.30, gap: 0, vol: 0.9 }
-        ],
-        dragStart: [
-          { pitchStart: 300, pitchEnd: 490, f1: 480, f2: 1050, dur: 0.13, gap: 0, vol: 0.85 }
-        ],
-        dragEnd: [
-          { pitchStart: 430, pitchEnd: 310, f1: 420, f2: 920, dur: 0.12, gap: 0, vol: 0.8 }
-        ]
-      };
+      const item = emoLibrary[kind];
+      if (!item) return;
 
-      if (emoExpressions[kind]) speakVocal(emoExpressions[kind]);
+      const u = new SpeechSynthesisUtterance(item.text);
+      const bestVoice = getBestBotVoice();
+      if (bestVoice) u.voice = bestVoice;
+      u.lang = 'en-US';
+      u.pitch = item.pitch;
+      u.rate = item.rate;
+      u.volume = 1.0; // أعلى مستوى صوت ممكن
+
+      window.speechSynthesis.speak(u);
     } catch {}
   }
 
-  function setAssistantVisualState(status, resetAfter = 0) {
+      function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
     const labels = {
       idle: 'خدمات جيرود بين يديك',
