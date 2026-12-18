@@ -1888,28 +1888,44 @@
     } catch {}
   }
 
-  function assistantSound(kind) {
+    function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
-    const cues = {
-      thinking: [590, 760, 0.11, 0.018],
-      writing: [640, 790, 0.09, 0.014],
-      complete: [760, 990, 0.13, 0.022],
-      error: [520, 300, 0.16, 0.02],
-      dragStart: [510, 690, 0.075, 0.013],
-      dragEnd: [700, 900, 0.095, 0.016]
-    };
-    const cue = cues[kind];
-    if (!cue) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       audioCtx = audioCtx || new Ctx();
-      const play = () => {
-        if (!storedSoundsEnabled() || !audioCtx || audioCtx.state !== 'running') return;
-        try { tone(...cue); } catch {}
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      
+      const playNotes = (notes) => {
+        let offset = 0;
+        notes.forEach(([freq1, freq2, dur, vol]) => {
+          setTimeout(() => {
+            if (storedSoundsEnabled() && audioCtx?.state === 'running') {
+              try { tone(freq1, freq2, dur, vol); } catch {}
+            }
+          }, offset);
+          offset += dur * 850;
+        });
       };
-      if (audioCtx.state === 'running') play();
-      else audioCtx.resume().then(play).catch(() => {});
+
+      const emoVoices = {
+        // صوت فضولي عند التفكير (همم؟)
+        thinking: [[520, 680, 0.09, 0.025], [640, 880, 0.12, 0.025]],
+        // صوت نقر سريع لطيف عند الكتابة
+        writing: [[780, 920, 0.06, 0.018]],
+        // زقزقة سعادة مثل إيمو عند انتهاء الرد
+        complete: [[660, 880, 0.08, 0.03], [880, 1180, 0.09, 0.03], [1050, 1320, 0.14, 0.03]],
+        // صوت حزين لطيف عند الخطأ
+        error: [[480, 360, 0.12, 0.03], [350, 220, 0.18, 0.03]],
+        // صوت مفاجأة عند سحب الروبوت
+        dragStart: [[600, 950, 0.08, 0.025]],
+        // صوت ارتياح عند ترك الروبوت
+        dragEnd: [[820, 680, 0.07, 0.022], [720, 960, 0.09, 0.025]],
+        // صوت ضحكة/تفاعل عند لمس الروبوت
+        happy: [[740, 980, 0.07, 0.028], [980, 780, 0.07, 0.028], [880, 1240, 0.11, 0.03]]
+      };
+
+      if (emoVoices[kind]) playNotes(emoVoices[kind]);
     } catch {}
   }
 
