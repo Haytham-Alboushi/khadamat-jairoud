@@ -1887,42 +1887,95 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-     let cachedBotVoice = null;
-  function getBestBotVoice() {
-    if (cachedBotVoice) return cachedBotVoice;
-    const voices = window.speechSynthesis?.getVoices() || [];
-    cachedBotVoice =
-      voices.find((v) => /female|samantha|victoria|karen|moira|tessa|google uk english female/i.test(v.name) && v.lang.startsWith('en')) ||
-      voices.find((v) => /google us english|ava|allison|natural|premium/i.test(v.name) && v.lang.startsWith('en')) ||
-      voices.find((v) => v.lang.startsWith('en')) ||
-      null;
-    return cachedBotVoice;
-  }
-
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.onvoiceschanged = () => { cachedBotVoice = null; getBestBotVoice(); };
-  }
-
-  // إضافة رنين روبوتي ناعم جداً في الخلفية ليعطي طابع إيمو
-  function playSubtleChirp(f1, f2, dur) {
+     // محرك مؤثرات الروبوت الكيوت المستوحى من خوارزمية ZzFX (بدون ملفات خارجية)
+  function playZzfxDroid(volume = 1, randomness = 0.05, frequency = 440, attack = 0.01, sustain = 0.05, release = 0.1, shape = 0, shapeCurve = 1, slide = 0, deltaSlide = 0, pitchJump = 0, pitchJumpTime = 0, repeatTime = 0, modulation = 0) {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       audioCtx = audioCtx || new Ctx();
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
-      const t = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f1, t);
-      osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(0.035, t + dur * 0.3);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(gain).connect(audioCtx.destination);
-      osc.start(t);
-      osc.stop(t + dur);
+
+      const sampleRate = audioCtx.sampleRate;
+      const PI2 = Math.PI * 2;
+      frequency *= 1 + randomness * 2 * Math.random() - randomness;
+
+      let startSlide = (slide *= (500 * PI2) / sampleRate / sampleRate);
+      let startFrequency = (frequency *= ((1 + randomness * 2 * Math.random() - randomness) * PI2) / sampleRate);
+      pitchJump *= PI2 / sampleRate;
+      pitchJumpTime = (pitchJumpTime * sampleRate) | 0;
+      repeatTime = (repeatTime * sampleRate) | 0;
+
+      attack = (attack * sampleRate + 9) | 0;
+      sustain = (sustain * sampleRate) | 0;
+      release = (release * sampleRate) | 0;
+      const length = attack + sustain + release;
+
+      const buffer = audioCtx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+
+      let t = 0, tm = 0, i = 0, j = 1, r = 0, c = 0, s = 0, f;
+      for (; i < length; data[i++] = s * volume * 0.45) {
+        if (++c > ((100 * sampleRate) >> 0)) {
+          c = 0;
+          s = 0;
+        }
+        f = frequency;
+        f *= 1 + Math.sin(tm * modulation * PI2 / sampleRate) * 0.12;
+        t += f;
+        tm++;
+
+        s = shape === 1 ? (t % PI2 < Math.PI ? 1 : -1)
+          : shape === 2 ? ((t % PI2) / Math.PI) - 1
+          : Math.sin(t);
+
+        s = (s > 0 ? 1 : -1) * Math.pow(Math.abs(s), shapeCurve);
+
+        s *= i < attack ? i / attack
+          : i < attack + sustain ? 1
+          : 1 - (i - attack - sustain) / release;
+
+        frequency += slide += (deltaSlide * 500 * PI2) / Math.pow(sampleRate, 3);
+        if (pitchJump && ++j > pitchJumpTime) {
+          frequency += pitchJump;
+          startFrequency += pitchJump;
+          j = 0;
+        }
+        if (repeatTime && !(++r % repeatTime)) {
+          frequency = startFrequency;
+          slide = startSlide;
+          j = 1;
+        }
+      }
+
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioCtx.destination);
+      source.start();
     } catch {}
+  }
+
+  function assistantSound(kind) {
+    if (!storedSoundsEnabled()) return;
+
+    // معاملات دقيقة مصممة لمحاكاة تعابير روبوت EMO اللطيفة
+    const emoSounds = {
+      // صوت النقر: ضحكة/زقزقة مزدوجة لطيفة ومبهجة جداً (هي-هي!)
+      happy:     () => playZzfxDroid(1.1, 0.05, 580, 0.01, 0.04, 0.12, 0, 1.2, 8, 0, 240, 0.06, 0.11, 14),
+      // صوت التفكير: همهمة متسائلة صاعدة بفضول (هممم؟)
+      thinking:  () => playZzfxDroid(1.0, 0.03, 340, 0.04, 0.12, 0.18, 2, 1.8, 6.5, 1.2, 0, 0, 0, 8),
+      // صوت الكتابة: نقرة معالجة ناعمة وخفيفة جداً
+      writing:   () => playZzfxDroid(0.5, 0.08, 720, 0.005, 0.02, 0.04, 0, 1.0, 4, 0, 0, 0, 0, 0),
+      // صوت اكتمال الإجابة: نغمة فرح وإنجاز متصاعدة (تادا!)
+      complete:  () => playZzfxDroid(1.1, 0.02, 520, 0.01, 0.06, 0.18, 0, 1.1, 5, 0, 260, 0.08, 0, 10),
+      // صوت الخطأ: تذمر وحزن لطيف هابط (أووه...)
+      error:     () => playZzfxDroid(1.0, 0.02, 420, 0.02, 0.14, 0.22, 2, 1.6, -5.5, -0.8, 0, 0, 0, 5),
+      // صوت سحب الروبوت بالإصبع: شهقة تفاجؤ سريعة للأعلى (وييي!)
+      dragStart: () => playZzfxDroid(1.0, 0.04, 460, 0.01, 0.05, 0.12, 0, 1.0, 16, 2, 0, 0, 0, 12),
+      // صوت إفلات الروبوت: قفزة صغيرة ناعمة (بوب!)
+      dragEnd:   () => playZzfxDroid(0.95, 0.04, 680, 0.005, 0.03, 0.09, 0, 1.2, -12, 0, 0, 0, 0, 0)
+    };
+
+    if (emoSounds[kind]) emoSounds[kind]();
   }
 
   function assistantSound(kind) {
