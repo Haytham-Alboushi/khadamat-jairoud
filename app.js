@@ -1887,13 +1887,14 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-  let cachedBotVoice = null;
+    let cachedBotVoice = null;
   function getBestBotVoice() {
     if (cachedBotVoice) return cachedBotVoice;
     const voices = window.speechSynthesis?.getVoices() || [];
+    // الأولوية للصوت الأنثوي الناعم لأنه يتحول لصوت "كيوت" عند رفع الطبقة
     cachedBotVoice =
-      voices.find((v) => /google us english|samantha|ava|allison|natural|premium/i.test(v.name) && v.lang.startsWith('en')) ||
-      voices.find((v) => v.lang.startsWith('en-US')) ||
+      voices.find((v) => /female|samantha|victoria|karen|moira|tessa|google uk english female/i.test(v.name) && v.lang.startsWith('en')) ||
+      voices.find((v) => /google us english|ava|allison|natural|premium/i.test(v.name) && v.lang.startsWith('en')) ||
       voices.find((v) => v.lang.startsWith('en')) ||
       null;
     return cachedBotVoice;
@@ -1908,22 +1909,22 @@
     try {
       window.speechSynthesis.cancel();
 
-      const emoLibrary = {
-        // صوت النقر على الروبوت: زقزقة فرح خاطفة وناعمة بدون حروف حادة
-        happy:     { text: 'ooh-hoo!',      pitch: 2.0,  rate: 1.65 },
-        // صوت التفكير: همهمة فضولية دافئة
-        thinking:  { text: 'hmm... uh-huh?', pitch: 1.80, rate: 1.10 },
-        // صوت اكتمال الإجابة: نغمة إنجاز مبهجة
-        complete:  { text: 'woo-hoo! yay!',  pitch: 1.95, rate: 1.45 },
-        // صوت الخطأ: تنهيدة حزن لطيفة وبطيئة
-        error:     { text: 'oh-no... aww.',  pitch: 1.30, rate: 0.85 },
-        // صوت سحب الروبوت بالإصبع: شهقة دهشة سريعة
-        dragStart: { text: 'wheee!',         pitch: 2.0,  rate: 1.75 },
-        // صوت إفلات الروبوت: قفزة صغيرة ناعمة
-        dragEnd:   { text: 'boop!',          pitch: 1.85, rate: 1.50 }
+      const cuteDroidLibrary = {
+        // صوت النقر: زقزقة لطيفة وخاطفة جداً (بيب-بيب!)
+        happy:     { text: 'pip-pip!',       pitch: 2.0,  rate: 1.75 },
+        // صوت التفكير: همهمة فضولية ناعمة (هممم؟)
+        thinking:  { text: 'hmm? uh-huh?',   pitch: 1.95, rate: 1.15 },
+        // صوت اكتمال الإجابة: فرحة طفولية لطيفة (ياي! تادا!)
+        complete:  { text: 'yay! ta-da!',    pitch: 2.0,  rate: 1.45 },
+        // صوت الخطأ: تذمر لطيف وحزين (أووه...)
+        error:     { text: 'uh-oh... awww.', pitch: 1.50, rate: 0.90 },
+        // صوت السحب: شهقة دهشة لطيفة (وييي!)
+        dragStart: { text: 'wheee!',         pitch: 2.0,  rate: 1.80 },
+        // صوت الإفلات: قفزة ناعمة (بوب!)
+        dragEnd:   { text: 'boop!',          pitch: 1.95, rate: 1.55 }
       };
 
-      const item = emoLibrary[kind];
+      const item = cuteDroidLibrary[kind];
       if (!item) return;
 
       const u = new SpeechSynthesisUtterance(item.text);
@@ -1937,7 +1938,6 @@
       window.speechSynthesis.speak(u);
     } catch {}
   }
-
   
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
