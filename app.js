@@ -1867,6 +1867,7 @@
     activeOscillators.clear();
   }
 
+    let audioUnlocked = false;
   function resumeAudioFromGesture() {
     if (!storedSoundsEnabled()) return;
     try {
@@ -1874,6 +1875,16 @@
       if (!Ctx) return;
       audioCtx = audioCtx || new Ctx();
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+
+      // تشغيل نبضة صامتة لفك قفل الصوت إجبارياً في متصفحات أندرويد وآيفون
+      if (!audioUnlocked) {
+        const silentBuf = audioCtx.createBuffer(1, 1, 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.connect(audioCtx.destination);
+        src.start(0);
+        audioUnlocked = true;
+      }
     } catch {}
   }
 
