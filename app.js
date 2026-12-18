@@ -1888,7 +1888,7 @@
     } catch {}
   }
 
-        function assistantSound(kind) {
+         function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1988,7 +1988,6 @@
       if (emoExpressions[kind]) speakVocal(emoExpressions[kind]);
     } catch {}
   }
-
 
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
