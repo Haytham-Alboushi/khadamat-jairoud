@@ -247,7 +247,25 @@
     }
   }
 
-  async function fetchAll() {
+   async function fetchAll() {
+    if (CFG.WORKER_URL) {
+      const workerEndpoint = `${CFG.WORKER_URL.replace(/\/+$/, '')}/data`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const r = await fetch(workerEndpoint, { signal: controller.signal });
+        if (r.ok) {
+          const json = await r.json();
+          if (json && typeof json === 'object' && !json.error) {
+            return json;
+          }
+        }
+      } catch {
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     if (CFG.GAS_URL) {
       const bust = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const sep = CFG.GAS_URL.includes('?') ? '&' : '?';
@@ -257,6 +275,7 @@
         if (json && typeof json === 'object') return json;
       }
     }
+
     if (!CFG.SHEET_ID || CFG.SHEET_ID.includes('PUT_')) {
       throw new Error('لم يتم إعداد مصدر Google Sheets');
     }
