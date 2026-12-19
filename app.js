@@ -1898,43 +1898,27 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-    
-  function assistantSound(kind) {
-    if (!storedSoundsEnabled()) return;
-
-    // معاملات دقيقة مصممة لمحاكاة تعابير روبوت EMO اللطيفة
-    const emoSounds = {
-      // صوت النقر: ضحكة/زقزقة مزدوجة لطيفة ومبهجة جداً (هي-هي!)
-      happy:     () => playZzfxDroid(1.1, 0.05, 580, 0.01, 0.04, 0.12, 0, 1.2, 8, 0, 240, 0.06, 0.11, 14),
-      // صوت التفكير: همهمة متسائلة صاعدة بفضول (هممم؟)
-      thinking:  () => playZzfxDroid(1.0, 0.03, 340, 0.04, 0.12, 0.18, 2, 1.8, 6.5, 1.2, 0, 0, 0, 8),
-      // صوت الكتابة: نقرة معالجة ناعمة وخفيفة جداً
-      writing:   () => playZzfxDroid(0.5, 0.08, 720, 0.005, 0.02, 0.04, 0, 1.0, 4, 0, 0, 0, 0, 0),
-      // صوت اكتمال الإجابة: نغمة فرح وإنجاز متصاعدة (تادا!)
-      complete:  () => playZzfxDroid(1.1, 0.02, 520, 0.01, 0.06, 0.18, 0, 1.1, 5, 0, 260, 0.08, 0, 10),
-      // صوت الخطأ: تذمر وحزن لطيف هابط (أووه...)
-      error:     () => playZzfxDroid(1.0, 0.02, 420, 0.02, 0.14, 0.22, 2, 1.6, -5.5, -0.8, 0, 0, 0, 5),
-      // صوت سحب الروبوت بالإصبع: شهقة تفاجؤ سريعة للأعلى (وييي!)
-      dragStart: () => playZzfxDroid(1.0, 0.04, 460, 0.01, 0.05, 0.12, 0, 1.0, 16, 2, 0, 0, 0, 12),
-      // صوت إفلات الروبوت: قفزة صغيرة ناعمة (بوب!)
-      dragEnd:   () => playZzfxDroid(0.95, 0.04, 680, 0.005, 0.03, 0.09, 0, 1.2, -12, 0, 0, 0, 0, 0)
-    };
-
-    if (emoSounds[kind]) emoSounds[kind]();
-  }
-
-   // دالة توليد ملف WAV صوتي حقيقي في الذاكرة وتشغيله عبر مشغل الهاتف القياسي
+      // دالة توليد ملف WAV بصوت روبوتي حي ومضمون العمل على جميع الهواتف
   function playMobileWav(notes) {
     try {
       const sampleRate = 22050;
       const samples = [];
-      notes.forEach(([f1, f2, dur]) => {
+      notes.forEach(([f1, f2, dur, roboMod = 55]) => {
         const len = Math.floor(sampleRate * dur);
+        let phase = 0;
         for (let i = 0; i < len; i++) {
           const p = i / len;
-          const freq = f1 + (f2 - f1) * p;
-          const env = Math.sin(Math.PI * p); // تنعيم البداية والنهاية لمنع الطقطقة
-          const val = Math.sin(2 * Math.PI * freq * (i / sampleRate)) * env * 0.7;
+          const t = i / sampleRate;
+          // التردد الأساسي مع انزلاق سريع
+          const baseFreq = f1 + (f2 - f1) * p;
+          // إضافة اهتزاز حنجرة الروبوت السريع (FM Modulation)
+          const vibrato = Math.sin(2 * Math.PI * roboMod * t) * (baseFreq * 0.14);
+          phase += (2 * Math.PI * (baseFreq + vibrato)) / sampleRate;
+
+          const env = Math.sin(Math.PI * p);
+          // دمج الموجة الأساسية مع توافقية معدنية لإعطاء طابع الروبوت
+          const rawWave = Math.sin(phase) * 0.65 + Math.sin(phase * 2) * 0.25;
+          const val = rawWave * env * 0.75;
           samples.push(Math.max(-1, Math.min(1, val)));
         }
       });
@@ -1967,19 +1951,27 @@
 
   function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
+    // [تردد البداية, تردد النهاية, المدة بالثانية, سرعة التذبذب الروبوتي]
     const sounds = {
-      happy:     [[750, 1100, 0.08], [950, 1450, 0.12]],
-      thinking:  [[420, 390, 0.12], [410, 680, 0.22]],
-      writing:   [[850, 1050, 0.04]],
-      complete:  [[650, 900, 0.09], [850, 1200, 0.10], [1050, 1550, 0.16]],
-      error:     [[480, 340, 0.16], [330, 210, 0.22]],
-      dragStart: [[550, 1250, 0.11]],
-      dragEnd:   [[950, 600, 0.10]]
+      // ضحكة/زقزقة روبوتية مزدوجة سريعة عند لمس الروبوت
+      happy:     [[720, 1180, 0.06, 65], [960, 1520, 0.09, 75]],
+      // همهمة تفكير روبوتية فضولية "هممم-بيب؟"
+      thinking:  [[380, 350, 0.11, 35], [390, 740, 0.20, 50]],
+      // زقزقة معالجة بيانات سريعة أثناء الكتابة
+      writing:   [[920, 1240, 0.035, 85]],
+      // نغمة فرح وإنجاز روبوتية متصاعدة عند اكتمال الرد
+      complete:  [[640, 940, 0.07, 55], [880, 1280, 0.08, 65], [1120, 1680, 0.14, 75]],
+      // صوت تذمر وحزن روبوتي هابط عند الخطأ
+      error:     [[460, 310, 0.15, 28], [300, 175, 0.22, 22]],
+      // شهقة تفاجؤ روبوتية عند سحب الروبوت
+      dragStart: [[520, 1380, 0.10, 70]],
+      // صوت قفزة واستقرار عند تركه
+      dragEnd:   [[980, 560, 0.09, 45]]
     };
     if (sounds[kind]) playMobileWav(sounds[kind]);
   }
 
-  function setAssistantVisualState(status, resetAfter = 0) {
+    function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
     const labels = {
       idle: 'خدمات جيرود بين يديك',
