@@ -1113,7 +1113,7 @@
     }
   }
 
-  function trackVisit() {
+   function trackVisit() {
     const id =
       localStorage.getItem(CFG.USER_KEY) ||
       crypto.randomUUID?.() ||
@@ -1121,21 +1121,12 @@
     localStorage.setItem(CFG.USER_KEY, id);
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: CFG.TIME_ZONE }).format(new Date());
     const prev = JSON.parse(localStorage.getItem(CFG.VISIT_KEY) || '{}');
+    let kind = 'open';
     if (prev.day !== day) {
       localStorage.setItem(CFG.VISIT_KEY, JSON.stringify({ day }));
-      sendStats({ visitor_id: id, day, kind: prev.day ? 'returning' : 'new' });
+      kind = prev.day ? 'returning' : 'new';
     }
-    const session =
-      sessionStorage.getItem('jeroud-session') || crypto.randomUUID?.() || String(Date.now());
-    if (!sessionStorage.getItem('jeroud-session')) {
-      sessionStorage.setItem('jeroud-session', session);
-    }
-    if (prev.session_sent !== session) {
-      const current = JSON.parse(localStorage.getItem(CFG.VISIT_KEY) || '{}');
-      current.session_sent = session;
-      localStorage.setItem(CFG.VISIT_KEY, JSON.stringify(current));
-      sendStats({ visitor_id: id, day, kind: 'open', session_id: session });
-    }
+    sendStats({ visitor_id: id, day, kind });
   }
 
     function sendStats(payload) {
