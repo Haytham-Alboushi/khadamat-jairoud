@@ -1923,39 +1923,61 @@
     if (emoSounds[kind]) emoSounds[kind]();
   }
 
-  function assistantSound(kind) {
-    if (!storedSoundsEnabled() || !('speechSynthesis' in window)) return;
+   // دالة توليد ملف WAV صوتي حقيقي في الذاكرة وتشغيله عبر مشغل الهاتف القياسي
+  function playMobileWav(notes) {
     try {
-      window.speechSynthesis.cancel();
+      const sampleRate = 22050;
+      const samples = [];
+      notes.forEach(([f1, f2, dur]) => {
+        const len = Math.floor(sampleRate * dur);
+        for (let i = 0; i < len; i++) {
+          const p = i / len;
+          const freq = f1 + (f2 - f1) * p;
+          const env = Math.sin(Math.PI * p); // تنعيم البداية والنهاية لمنع الطقطقة
+          const val = Math.sin(2 * Math.PI * freq * (i / sampleRate)) * env * 0.7;
+          samples.push(Math.max(-1, Math.min(1, val)));
+        }
+      });
 
-      // كلمات متصلة بدون شرطات (-) لمنع التهجئة وجعل الصوت سلساً كالماء
-      const smoothEmo = {
-        happy:     { text: 'yooohooo!',   pitch: 2.0,  rate: 1.55, chirp: [900, 1450, 0.14] },
-        thinking:  { text: 'mmhmmm?',     pitch: 1.90, rate: 1.05, chirp: [520, 780, 0.22] },
-        complete:  { text: 'woohooo!',    pitch: 2.0,  rate: 1.40, chirp: [850, 1600, 0.18] },
-        error:     { text: 'awwww',       pitch: 1.45, rate: 0.85, chirp: [550, 320, 0.25] },
-        dragStart: { text: 'wheeeee!',    pitch: 2.0,  rate: 1.65, chirp: [750, 1550, 0.15] },
-        dragEnd:   { text: 'booop!',      pitch: 1.95, rate: 1.45, chirp: [1100, 750, 0.12] }
-      };
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      samples.forEach((s, i) => view.setInt16(44 + i * 2, s * 32767, true));
 
-      const item = smoothEmo[kind];
-      if (!item) return;
-
-      // تشغيل الرنين الروبوتي الخفيف بالتزامن مع النطق السلس
-      if (item.chirp) playSubtleChirp(...item.chirp);
-
-      const u = new SpeechSynthesisUtterance(item.text);
-      const bestVoice = getBestBotVoice();
-      if (bestVoice) u.voice = bestVoice;
-      u.lang = 'en-US';
-      u.pitch = item.pitch;
-      u.rate = item.rate;
-      u.volume = 1.0;
-
-      window.speechSynthesis.speak(u);
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      audio.play().catch(() => {});
     } catch {}
   }
 
+  function assistantSound(kind) {
+    if (!storedSoundsEnabled()) return;
+    const sounds = {
+      happy:     [[750, 1100, 0.08], [950, 1450, 0.12]],
+      thinking:  [[420, 390, 0.12], [410, 680, 0.22]],
+      writing:   [[850, 1050, 0.04]],
+      complete:  [[650, 900, 0.09], [850, 1200, 0.10], [1050, 1550, 0.16]],
+      error:     [[480, 340, 0.16], [330, 210, 0.22]],
+      dragStart: [[550, 1250, 0.11]],
+      dragEnd:   [[950, 600, 0.10]]
+    };
+    if (sounds[kind]) playMobileWav(sounds[kind]);
+  }
 
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
