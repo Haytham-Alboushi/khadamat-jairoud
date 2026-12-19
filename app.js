@@ -1460,7 +1460,7 @@
         lines.push(`- [${text(r['النوع'], 'تنبيه')}] ${text(r['العنوان'])}: ${text(r['التفاصيل'])}`);
       });
     }
-    return lines.join('\n');
+    return lines.join('\n').slice(0, 4500);
   }
 
   function setupAIAssistant() {
