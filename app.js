@@ -1898,75 +1898,7 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-     // محرك مؤثرات الروبوت الكيوت المستوحى من خوارزمية ZzFX (بدون ملفات خارجية)
-   async function playZzfxDroid(volume = 1, randomness = 0.05, frequency = 440, attack = 0.01, sustain = 0.05, release = 0.1, shape = 0, shapeCurve = 1, slide = 0, deltaSlide = 0, pitchJump = 0, pitchJumpTime = 0, repeatTime = 0, modulation = 0) {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioCtx = audioCtx || new Ctx();
-      if (audioCtx.state === 'suspended') {
-        await audioCtx.resume();
-      }
-
-      const sampleRate = audioCtx.sampleRate;
-      const PI2 = Math.PI * 2;
-      frequency *= 1 + randomness * 2 * Math.random() - randomness;
-
-      let startSlide = (slide *= (500 * PI2) / sampleRate / sampleRate);
-      let startFrequency = (frequency *= ((1 + randomness * 2 * Math.random() - randomness) * PI2) / sampleRate);
-      pitchJump *= PI2 / sampleRate;
-      pitchJumpTime = (pitchJumpTime * sampleRate) | 0;
-      repeatTime = (repeatTime * sampleRate) | 0;
-
-      attack = (attack * sampleRate + 9) | 0;
-      sustain = (sustain * sampleRate) | 0;
-      release = (release * sampleRate) | 0;
-      const length = attack + sustain + release;
-
-      const buffer = audioCtx.createBuffer(1, length, sampleRate);
-      const data = buffer.getChannelData(0);
-
-      let t = 0, tm = 0, i = 0, j = 1, r = 0, c = 0, s = 0, f;
-      for (; i < length; data[i++] = s * volume * 0.65) {
-        if (++c > ((100 * sampleRate) >> 0)) {
-          c = 0;
-          s = 0;
-        }
-        f = frequency;
-        f *= 1 + Math.sin(tm * modulation * PI2 / sampleRate) * 0.12;
-        t += f;
-        tm++;
-
-        s = shape === 1 ? (t % PI2 < Math.PI ? 1 : -1)
-          : shape === 2 ? ((t % PI2) / Math.PI) - 1
-          : Math.sin(t);
-
-        s = (s > 0 ? 1 : -1) * Math.pow(Math.abs(s), shapeCurve);
-
-        s *= i < attack ? i / attack
-          : i < attack + sustain ? 1
-          : 1 - (i - attack - sustain) / release;
-
-        frequency += slide += (deltaSlide * 500 * PI2) / Math.pow(sampleRate, 3);
-        if (pitchJump && ++j > pitchJumpTime) {
-          frequency += pitchJump;
-          startFrequency += pitchJump;
-          j = 0;
-        }
-        if (repeatTime && !(++r % repeatTime)) {
-          frequency = startFrequency;
-          slide = startSlide;
-          j = 1;
-        }
-      }
-
-      const source = audioCtx.createBufferSource();
-      source.buffer = buffer;
-      source.connect(audioCtx.destination);
-      source.start(0);
-    } catch {}
-  }
-
+    
   function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
 
