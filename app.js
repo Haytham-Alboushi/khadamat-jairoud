@@ -1740,7 +1740,7 @@
              const contents = recentMessages.map((message, index) => {
           const content = { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.text }] };
           if (index === recentMessages.length - 1 && message.role === 'user') {
-            content.parts[0].text = 'بيانات التطبيق الحالية:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
+          content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
           }
           return content;
         });
