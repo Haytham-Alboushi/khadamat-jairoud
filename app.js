@@ -1138,11 +1138,11 @@
     }
   }
 
-  function sendStats(payload) {
-    const endpoint = text(state.settings.stats_endpoint);
-    if (!endpoint || !escapeURL(endpoint)) return;
+    function sendStats(payload) {
+    const base = text(state.settings.stats_endpoint) || `${CFG.WORKER_URL.replace(/\/+$/, '')}/stats`;
+    if (!escapeURL(base)) return;
     try {
-      fetch(endpoint, {
+      fetch(base, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1151,6 +1151,7 @@
       }).catch(() => {});
     } catch {}
   }
+
 
   function setupInstall() {
     const dialog = $('install-dialog');
