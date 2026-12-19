@@ -1706,9 +1706,9 @@
       return true;
     }
 
-    async function sendQuestion(rawQuestion) {
+        async function sendQuestion(rawQuestion) {
       const question = String(rawQuestion || '').trim();
-      if (!question || sending) return;
+      if (!question || !/[\p{L}\p{N}]/u.test(question) || sending) return;
       showView('assistant');
       ensureConversation();
       appendMessage('user', question);
