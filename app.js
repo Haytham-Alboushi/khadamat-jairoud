@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const SITE_URL = 'https://haytham-alboushi.github.io';
+   const SITE_URL = 'https://haytham-alboushi.' + 'github.io/khadamat-jroud/';
   const ALERTS_TAB = 'تنبيهات';
   const SHIFT_LABELS = { morning: 'مناوبة صباحية', evening: 'مناوبة مسائية', night: 'مناوبة ليلية' };
   const CFG = window.APP_CONFIG;
