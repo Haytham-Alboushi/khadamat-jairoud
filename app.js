@@ -1737,22 +1737,15 @@
       try {
         const conversation = activeConversation();
         const recentMessages = conversation.messages.slice(-4);
-        const contents = recentMessages.map((message, index) => {
+             const contents = recentMessages.map((message, index) => {
           const content = { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.text }] };
           if (index === recentMessages.length - 1 && message.role === 'user') {
-            content.parts[0].text = 'بيانات التطبيق الحالية:\n' + buildAIContext() + '\n\n' + message.text;
+            content.parts[0].text = 'بيانات التطبيق الحالية:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
           }
           return content;
         });
-        const payload = {
-          systemInstruction: {
-            parts: [{
-              text: 'أنت المساعد الذكي الودود لتطبيق "خدمات جيرود" للمطور هيثم البوشي. تحدث بأسلوب دافئ، طبيعي، وواضح. قواعدك: 1. إذا ألقى المستخدم التحية فقط (مثل مرحبا أو السلام عليكم)، ردّ التحية بلطف واسأله كيف يمكنك مساعدته اليوم في خدمات جيرود دون سرد البيانات. 2. أجب فقط على قدر سؤال المستخدم وبشكل مباشر ومختصر، معتمداً بدقة على البيانات المرفقة عند السؤال عن المياه أو الصيدليات أو الأرقام أو التنبيهات. 3. إذا سُئلت عن مطوّرك، اذكر بفخر أنه المطور هيثم البوشي. 4. تجنب استخدام الرموز التعبيرية والنجوم (**) في النص.'
-            }]
-          },
-          contents
-        };
-        const res = await fetch(['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join(''), {
+        const payload = { contents };
+        const res = await fetch(CFG.WORKER_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
