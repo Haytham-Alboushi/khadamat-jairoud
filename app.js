@@ -1902,8 +1902,17 @@
           }
           return content;
         });
-        const payload = { contents };
-        const res = await fetch(['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join(''), {
+               const payload = { contents };
+        const isAdminCheck = question.includes('فحص_المفاتيح');
+        const chatUrl = (isAdminCheck && CFG.WORKER_URL)
+          ? CFG.WORKER_URL.replace(/\/+$/, '')
+          : ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
+        const res = await fetch(chatUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
