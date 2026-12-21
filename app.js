@@ -508,7 +508,7 @@
     const { active, upcoming } = getWaterSlots();
     container.replaceChildren();
 
-      const strip = buildCityWaterStrip(active, upcoming);
+    const strip = buildCityWaterStrip(active, upcoming);
     if (strip) container.append(strip);
 
     const myActive = active.find((s) => s.nb === target);
@@ -521,9 +521,8 @@
         create('div', 'big-time is-live-text', `🟢 المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
         create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
       );
-      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      const waParams = new URLSearchParams({ text: `المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}` });
-      share.href = 'https://wa.me?' + waParams.toString();
+           const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      share.href = 'https://wa.me' + encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`);
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       box.append(share);
     } else if (myUpcoming) {
@@ -535,8 +534,7 @@
         create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
       );
       const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      const waParams = new URLSearchParams({ text: `موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}` });
-      share.href = 'https://wa.me?' + waParams.toString();
+      share.href = `https://wa.me{encodeURIComponent(`موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}`)}`;
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       box.append(share);
     } else {
@@ -544,7 +542,7 @@
     }
     container.append(box);
   }
-   function renderWaterDetail(container, neighborhood) {
+  function renderWaterDetail(container, neighborhood) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const target = text(neighborhood);
@@ -564,8 +562,7 @@
         create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
       );
       const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      const waParams = new URLSearchParams({ text: `المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}` });
-      share.href = 'https://wa.me?' + waParams.toString();
+      share.href = `https://wa.me{encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`)}`;
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       myCard.append(share);
     } else if (myUpcoming) {
@@ -577,8 +574,7 @@
         create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
       );
       const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      const waParams = new URLSearchParams({ text: `موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}` });
-      share.href = 'https://wa.me?' + waParams.toString();
+      share.href = `https://wa.me{encodeURIComponent(`موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}`)}`;
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       myCard.append(share);
     } else {
@@ -603,7 +599,6 @@
       liveSec.append(liveList);
       container.append(liveSec);
     }
-
 
     const otherSec = create('div', 'water-detail-section');
     otherSec.append(create('h4', 'water-sec-title', '🏘️ باقي أحياء جيرود'));
