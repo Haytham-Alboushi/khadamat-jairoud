@@ -960,12 +960,22 @@
     window.location.reload();
   }
 
-  function renderEmergency(container) {
+   function renderEmergency(container) {
     if (!container) return;
     container.replaceChildren();
-    const query = norm($('emergency-search')?.value || '');
-    const filteredEmergencyRows = state.emergencyRows.filter(r => !query ||
-      norm([r.name, r.category].join(' ')).includes(query));
+
+    const normAr = (s) =>
+      norm(s)
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u065F]/g, '');
+
+    const query = normAr($('emergency-search')?.value || '');
+    const filteredEmergencyRows = state.emergencyRows.filter(
+      (r) => !query || normAr([r.name, r.category, r.phone, r.note].join(' ')).includes(query)
+    );
+
     if (!state.emergencyRows.length) {
       empty(container, 'لا توجد أرقام مضافة حالياً.');
       return;
@@ -974,6 +984,7 @@
       container.append(create('p', 'empty-state', 'ما لقينا نتيجة مطابقة. جرّب كلمة ثانية.'));
       return;
     }
+
     filteredEmergencyRows
       .slice()
       .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999))
@@ -992,6 +1003,7 @@
         container.append(card);
       });
   }
+
   function renderAds() {}
 
   function renderAll() {
