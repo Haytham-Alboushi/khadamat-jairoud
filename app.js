@@ -1864,7 +1864,7 @@
       try { localStorage.setItem(RATE_KEY, JSON.stringify(stamps)); } catch {}
       return true;
     }
-      async function sendQuestion(rawQuestion) {
+    async function sendQuestion(rawQuestion) {
       const question = String(rawQuestion || '').trim();
       if (!question || !/[\p{L}\p{N}]/u.test(question) || sending) return;
       showView('assistant');
@@ -1913,9 +1913,9 @@
           body: JSON.stringify(payload),
           signal: controller.signal
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
+        const json = await res.json().catch(() => null);
         const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!res.ok && !reply) throw new Error('HTTP ' + res.status);
         if (!reply || !String(reply).trim()) throw new Error('empty');
         $('ai-thinking')?.remove();
         setAssistantVisualState('writing');
