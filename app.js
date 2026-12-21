@@ -508,7 +508,7 @@
     const { active, upcoming } = getWaterSlots();
     container.replaceChildren();
 
-    const strip = buildCityWaterStrip(active, upcoming);
+      const strip = buildCityWaterStrip(active, upcoming);
     if (strip) container.append(strip);
 
     const myActive = active.find((s) => s.nb === target);
@@ -521,8 +521,9 @@
         create('div', 'big-time is-live-text', `🟢 المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
         create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
       );
-           const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      share.href = 'https://wa.me' + encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`);
+      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      const waParams = new URLSearchParams({ text: `المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}` });
+      share.href = 'https://wa.me?' + waParams.toString();
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       box.append(share);
     } else if (myUpcoming) {
@@ -534,7 +535,8 @@
         create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
       );
       const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      share.href = `https://wa.me{encodeURIComponent(`موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}`)}`;
+      const waParams = new URLSearchParams({ text: `موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}` });
+      share.href = 'https://wa.me?' + waParams.toString();
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       box.append(share);
     } else {
@@ -554,6 +556,7 @@
     const myCard = create('div', 'item-card water-my-card');
     const myActive = active.find((s) => s.nb === target);
     const myUpcoming = upcoming.find((s) => s.nb === target);
+
 
     if (myActive) {
       const endStr = humanClock(myActive.endRaw, true);
