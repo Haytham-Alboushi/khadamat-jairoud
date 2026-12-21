@@ -769,7 +769,7 @@
     return lines.join('\n');
   }
 
-  function openWhatsApp(msg) {
+   function openWhatsApp(msg) {
     const a = document.createElement('a');
     a.href = `https://wa.me{encodeURIComponent(msg)}`;
     a.target = '_blank';
@@ -778,6 +778,7 @@
     a.click();
     a.remove();
   }
+
 
   function sharePharmacyText(target) {
     let rows = Array.isArray(target) ? target : target ? [target] : [];
@@ -1057,7 +1058,7 @@
     return box;
   }
 
-  function adNode(placement) {
+   function adNode(placement) {
     const rows = state.ads
       .filter((r) => evaluateAd(r, placement).valid)
       .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
@@ -1456,7 +1457,7 @@
     if (select && select.value !== theme) select.value = theme;
   }
 
-  function setupEvents() {
+    function setupEvents() {
     document.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.ad-placeholder')) {
         e.preventDefault();
