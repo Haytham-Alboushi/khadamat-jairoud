@@ -1712,14 +1712,20 @@
       return true;
     }
 
-    async function sendQuestion(rawQuestion) {
+        async function sendQuestion(rawQuestion) {
       const question = String(rawQuestion || '').trim();
       if (!question || !/[\p{L}\p{N}]/u.test(question) || sending) return;
+
+      const isCheck = /^(فحص_المفاتيح|رصيد_اليوم)/.test(question);
+      const adminKey = isCheck ? question.replace(/^(فحص_المفاتيح|رصيد_اليوم)[:\s-]*/, '').trim().split(/\s+/)[0] : '';
+      const displayQuestion = isCheck && adminKey ? question.replace(adminKey, '••••••') : question;
+
       showView('assistant');
       ensureConversation();
-      appendMessage('user', question);
+      appendMessage('user', displayQuestion);
       if (input) input.value = '';
       if (homeInput) homeInput.value = '';
+
       if (!checkRateLimit()) {
         setAssistantVisualState('error', 2200);
         assistantSound('error');
@@ -1738,42 +1744,55 @@
       setAssistantVisualState('thinking');
       assistantSound('thinking');
       showThinking();
+
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 25000);
+
       try {
-        const isCheck = question.startsWith('فحص_المفاتيح');
-        const adminKey = isCheck ? question.replace(/^فحص_المفاتيح[:\s-]*/, '').trim().split(/\s+/)[0] : '';
         const conversation = activeConversation();
         const recentMessages = conversation.messages.slice(-4);
         const contents = recentMessages.map((message, index) => {
-          const content = { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.text }] };
-          if (!isCheck && index === recentMessages.length - 1 && message.role === 'user') {
-            content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
-          }
-          return content;
-        });
-        const payload = { contents };
-        const workerBase = (CFG?.WORKER_URL || 'https://workers.dev').replace(/\/+$/, '');
-        const targetUrl = isCheck
-          ? workerBase
-          : ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
-        const reqHeaders = { 'Content-Type': 'application/json' };
-        if (isCheck && adminKey) reqHeaders['X-Admin-Key'] = adminKey;
-        const res = await fetch(targetUrl, {
-          method: 'POST',
-          headers: reqHeaders,
-          body: JSON.stringify(payload),
-          signal: controller.signal
+          const isLastUser = index === recentMessages.length - 1 && message.role === 'user';
+          const rawText = isLastUser ? question : message.text;
+          const finalText = (!isCheck && isLastUser)
+            ? '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + rawText
+            : rawText;
+          return { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: finalText }] };
         });
 
-        if (!res.ok && !(isCheck && res.status === 403)) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!reply || !String(reply).trim()) throw new Error('empty');
+        const payload = { contents };
+        const reqHeaders = { 'Content-Type': 'application/json' };
+        if (isCheck && adminKey) reqHeaders['X-Admin-Key'] = adminKey;
+
+        const vercelUrl = ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
+        const workerUrl = (CFG?.WORKER_URL || '').replace(/\/+$/, '');
+
+        const askServer = async (url) => {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: reqHeaders,
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          if (!res.ok && !(isCheck && res.status === 403)) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          const textReply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!textReply || !String(textReply).trim()) throw new Error('empty');
+          return String(textReply).trim();
+        };
+
+        let reply = '';
+        try {
+          reply = await askServer(vercelUrl);
+        } catch (err) {
+          if (err?.name === 'AbortError' || !workerUrl) throw err;
+          reply = await askServer(workerUrl);
+        }
+
         $('ai-thinking')?.remove();
         setAssistantVisualState('writing');
         assistantSound('writing');
-        await appendMessage('assistant', String(reply).trim(), Date.now(), { animate: true });
+        await appendMessage('assistant', reply, Date.now(), { animate: true });
         setAssistantVisualState('complete', 1800);
         assistantSound('complete');
       } catch (err) {
@@ -1790,56 +1809,7 @@
         if (submit) submit.disabled = false;
       }
     }
-    [input, homeInput].filter(Boolean).forEach((field) => {
-      field.addEventListener('focus', () => {
-        if (!sending) setAssistantVisualState('listening');
-      });
-      field.addEventListener('input', () => {
-        if (!sending) setAssistantVisualState(field.value.trim() ? 'listening' : 'idle');
-      });
-      field.addEventListener('blur', () => {
-        if (!sending) setAssistantVisualState('idle');
-      });
-    });
 
-    form?.addEventListener('submit', event => {
-      event.preventDefault();
-      const value = input.value;
-      input.value = '';
-      sendQuestion(value);
-    });
-    homeForm?.addEventListener('submit', event => {
-      event.preventDefault();
-      const value = homeInput.value;
-      homeInput.value = '';
-      sendQuestion(value);
-    });
-    homeOpenButton?.addEventListener('click', () => {
-      showView('assistant');
-      if (!activeConversation()) createConversation();
-      renderChat();
-      setAssistantVisualState('idle');
-    });
-    $('ai-new-chat')?.addEventListener('click', () => { createConversation(); closeHistory(); });
-    $('ai-history-toggle')?.addEventListener('click', openHistory);
-    $('ai-history-close')?.addEventListener('click', closeHistory);
-    document.querySelectorAll('[data-close-history]').forEach(button => button.addEventListener('click', closeHistory));
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeHistory(); });
-
-    if (conversations.length) {
-      const latest = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-      activeConversationId = latest.id;
-    }
-    renderChat();
-    renderHistory();
-  }
-
-  let audioCtx = null;
-  let lastMoveSound = 0;
-  let soundPreference = 'on';
-  let assistantStatusTimer = 0;
-  /* 11. المؤثرات الصوتية والروبوت العائم (Audio Engine & Draggable FAB) */
-  const activeOscillators = new Set();
 
   function storedSoundsEnabled() {
     try { return localStorage.getItem('jeroud-sound') !== 'off'; }
