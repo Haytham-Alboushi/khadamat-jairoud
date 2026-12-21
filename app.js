@@ -1864,7 +1864,7 @@
       try { localStorage.setItem(RATE_KEY, JSON.stringify(stamps)); } catch {}
       return true;
     }
-    async function sendQuestion(rawQuestion) {
+      async function sendQuestion(rawQuestion) {
       const question = String(rawQuestion || '').trim();
       if (!question || !/[\p{L}\p{N}]/u.test(question) || sending) return;
       showView('assistant');
@@ -1895,24 +1895,19 @@
       try {
         const conversation = activeConversation();
         const recentMessages = conversation.messages.slice(-4);
+        const isAdminCheck = question.includes('فحص_المفاتيح');
         const contents = recentMessages.map((message, index) => {
           const content = { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.text }] };
-          if (index === recentMessages.length - 1 && message.role === 'user') {
+          if (index === recentMessages.length - 1 && message.role === 'user' && !isAdminCheck) {
             content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
           }
           return content;
         });
-               const payload = { contents };
-        const isAdminCheck = question.includes('فحص_المفاتيح');
-        const chatUrl = (isAdminCheck && CFG.WORKER_URL)
-          ? CFG.WORKER_URL.replace(/\/+$/, '')
+        const payload = { contents };
+        const chatUrl = isAdminCheck
+          ? 'https://gentle-breeze-c53b.haythamalboushi10.' + 'workers.dev'
           : ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
         const res = await fetch(chatUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        });
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -1942,55 +1937,6 @@
         if (submit) submit.disabled = false;
       }
     }
-
-    [input, homeInput].filter(Boolean).forEach((field) => {
-      field.addEventListener('focus', () => {
-        if (!sending) setAssistantVisualState('listening');
-      });
-      field.addEventListener('input', () => {
-        if (!sending) setAssistantVisualState(field.value.trim() ? 'listening' : 'idle');
-      });
-      field.addEventListener('blur', () => {
-        if (!sending) setAssistantVisualState('idle');
-      });
-    });
-
-    form?.addEventListener('submit', event => {
-      event.preventDefault();
-      const value = input.value;
-      input.value = '';
-      sendQuestion(value);
-    });
-    homeForm?.addEventListener('submit', event => {
-      event.preventDefault();
-      const value = homeInput.value;
-      homeInput.value = '';
-      sendQuestion(value);
-    });
-    homeOpenButton?.addEventListener('click', () => {
-      showView('assistant');
-      if (!activeConversation()) createConversation();
-      renderChat();
-      setAssistantVisualState('idle');
-    });
-    $('ai-new-chat')?.addEventListener('click', () => { createConversation(); closeHistory(); });
-    $('ai-history-toggle')?.addEventListener('click', openHistory);
-    $('ai-history-close')?.addEventListener('click', closeHistory);
-    document.querySelectorAll('[data-close-history]').forEach(button => button.addEventListener('click', closeHistory));
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeHistory(); });
-
-    if (conversations.length) {
-      const latest = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-      activeConversationId = latest.id;
-    }
-    renderChat();
-    renderHistory();
-  }
-  let audioCtx = null;
-  let lastMoveSound = 0;
-  let soundPreference = 'on';
-  let assistantStatusTimer = 0;
-  const activeOscillators = new Set();
 
   function storedSoundsEnabled() {
     try { return localStorage.getItem('jeroud-sound') !== 'off'; }
