@@ -1853,6 +1853,10 @@
     renderChat();
     renderHistory();
   }
+  let audioCtx = null;
+  let lastMoveSound = 0;
+  let soundPreference = 'on';
+  let assistantStatusTimer = 0;
 
   function storedSoundsEnabled() {
     try { return localStorage.getItem('jeroud-sound') !== 'off'; }
