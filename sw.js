@@ -13,7 +13,7 @@ const SHELL_ASSETS = [
   './icons/icon-512.png'
 ];
 
-// 1. التثبيت وحفظ الملفات الأساسية بأمان
+// 1. التثبيت وحفظ الملفات الأساسية بأمان دون فشل كلي عند ضعف الشبكة
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then(async (cache) => {
@@ -49,14 +49,14 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// 4. استراتيجية الفتح الفوري مع التحديث الصامت في الخلفية
+// 4. استراتيجية الفتح الفوري (Stale-While-Revalidate) مع التحديث الصامت في الخلفية
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
 
-  // استثناء الروابط الخارجية (Google Sheets, Worker, Maps, WhatsApp) وملف sw.js نفسه
+  // استثناء الروابط الخارجية (Google Sheets, Worker, Vercel, Maps) وملف sw.js نفسه
   if (url.origin !== self.location.origin || url.pathname.endsWith('/sw.js')) {
     return;
   }
@@ -67,7 +67,6 @@ self.addEventListener('fetch', (event) => {
         (await cache.match(request)) ||
         (await cache.match(request, { ignoreSearch: true }));
 
-      // جلب النسخة الأحدث في الخلفية دون تأخير المستخدم
       const networkFetch = fetch(request, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (
@@ -81,18 +80,15 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => null);
 
-      // إذا وُجدت نسخة محفوظة، اعرضها فوراً (سرعة فائقة)
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      // إذا لم توجد نسخة محفوظة (أول زيارة)، انتظر الشبكة
       const freshResponse = await networkFetch;
       if (freshResponse) {
         return freshResponse;
       }
 
-      // في حال انقطاع الإنترنت بالكامل عند فتح الصفحة الرئيسية
       if (request.mode === 'navigate') {
         const fallback = await cache.match('./index.html');
         if (fallback) return fallback;
