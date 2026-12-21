@@ -1785,3 +1785,8 @@ body.assistant-mode .assistant-composer {
 .pharm-time-group.is-ended-group {
   opacity: 0.72;
 }
+.ai-fab.is-away {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
