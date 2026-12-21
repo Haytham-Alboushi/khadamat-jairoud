@@ -2388,3 +2388,69 @@ body.assistant-mode .assistant-composer {
   pointer-events: none !important;
   visibility: hidden !important;
 }
+/* إصلاح أحجام الأيقونات وشعار التطبيق بعد إعادة الهيكلة */
+.brand img {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  border-radius: 14px;
+  object-fit: cover;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.icon-button svg,
+.icon-button.round svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.nav-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-icon svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.panel-heading h3 svg,
+.panel h3 svg,
+.shortcut-grid button svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.ai-mark svg {
+  width: 28px;
+  height: 28px;
+}
+
+.ai-open-button svg,
+.assistant-back svg,
+.assistant-tool-button svg,
+.assistant-composer .primary-button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.jyr_ui_modal_icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ai-fab,
+.ai-fab-inner,
+.ai-fab-inner svg {
+  width: 56px;
+  height: 56px;
+}
