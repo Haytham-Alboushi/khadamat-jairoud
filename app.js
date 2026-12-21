@@ -226,7 +226,7 @@
     });
   }
 
-  async function fetchTab(tab) {
+   async function fetchTab(tab) {
     const bust = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const url = `https://google.com{encodeURIComponent(CFG.SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&t=${bust}`;
     const controller = new AbortController();
@@ -246,6 +246,7 @@
       clearTimeout(timer);
     }
   }
+
   async function fetchAll() {
     if (CFG.WORKER_URL) {
       const workerEndpoint = `${CFG.WORKER_URL.replace(/\/+$/, '')}/data`;
