@@ -2374,9 +2374,11 @@
       if (!document.hidden && navigator.onLine !== false) refresh({ silent: true });
     }, 300000);
   }
-
   init().catch(() => {
     if ($('status-bar')) {
       $('status-bar').textContent = 'حدث خطأ أثناء تشغيل التطبيق. حاول تحديث الصفحة.';
     }
+  });
 })();
+
+ 
