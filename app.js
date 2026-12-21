@@ -521,8 +521,8 @@
         create('div', 'big-time is-live-text', `🟢 المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
         create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
       );
-      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      share.href = `https://wa.me{encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`)}`;
+           const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      share.href = 'https://wa.me' + encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`);
       share.target = '_blank'; share.rel = 'noopener noreferrer';
       box.append(share);
     } else if (myUpcoming) {
