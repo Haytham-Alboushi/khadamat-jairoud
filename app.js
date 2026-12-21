@@ -1897,7 +1897,7 @@
       showThinking();
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 25000);
-               try {
+      try {
         const isCheck = question.startsWith('فحص_المفاتيح');
         const adminKey = isCheck ? question.replace(/^فحص_المفاتيح[:\s-]*/, '').trim().split(/\s+/)[0] : '';
         const conversation = activeConversation();
@@ -1907,81 +1907,6 @@
           if (!isCheck && index === recentMessages.length - 1 && message.role === 'user') {
             content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
           }
-          return content;
-        });
-        const payload = { contents };
-        const workerBase = (CFG?.WORKER_URL || ('https://gentle-breeze-c53b.haythamalboushi10.' + 'workers.dev')).replace(/\/+$/, '');
-        const vercelUrl = ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
-
-        let reply = '';
-        if (isCheck) {
-          const cfHeaders = { 'Content-Type': 'application/json' };
-          if (adminKey) cfHeaders['X-Admin-Key'] = adminKey;
-          const askCf = fetch(workerBase, { method: 'POST', headers: cfHeaders, body: JSON.stringify(payload), signal: controller.signal })
-            .then(async (r) => (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || `خطأ CF ${r.status}`)
-            .catch(() => 'تعذر الاتصال بـ Cloudflare ❌');
-          const askVercel = fetch(vercelUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal })
-            .then(async (r) => (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || `خطأ Vercel ${r.status}`)
-            .catch(() => '');
-          const [vRes, cRes] = await Promise.all([askVercel, askCf]);
-          reply = [vRes, cRes].filter(Boolean).join('\n');
-        } else {
-          const res = await fetch(vercelUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: controller.signal
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const json = await res.json();
-          reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        }
-
-        if (!reply || !String(reply).trim()) throw new Error('empty');
-        $('ai-thinking')?.remove();
-        setAssistantVisualState('writing');
-        assistantSound('writing');
-        await appendMessage('assistant', String(reply).trim(), Date.now(), { animate: true });
-        setAssistantVisualState('complete', 1800);
-        assistantSound('complete');
-      }
-
-          return content;
-        });
-        const payload = { contents };
-        const workerBase = (CFG?.WORKER_URL || 'https://workers.dev').replace(/\/+$/, '');
-        const vercelUrl = ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
-        const reqHeaders = { 'Content-Type': 'application/json' };
-        if (isCheck && adminKey) reqHeaders['X-Admin-Key'] = adminKey;
-
-        let reply = '';
-        if (isCheck) {
-          const ask = (u) => fetch(u, { method: 'POST', headers: reqHeaders, body: JSON.stringify(payload), signal: controller.signal })
-            .then(async (r) => (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || `خطأ ${r.status}`)
-            .catch(() => 'تعذر الاتصال ❌');
-          const [vRes, cRes] = await Promise.all([ask(vercelUrl), ask(workerBase)]);
-          reply = `${vRes}\n${cRes}`;
-        } else {
-          const res = await fetch(vercelUrl, {
-            method: 'POST',
-            headers: reqHeaders,
-            body: JSON.stringify(payload),
-            signal: controller.signal
-          });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const json = await res.json();
-          reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        }
-
-        if (!reply || !String(reply).trim()) throw new Error('empty');
-        $('ai-thinking')?.remove();
-        setAssistantVisualState('writing');
-        assistantSound('writing');
-        await appendMessage('assistant', String(reply).trim(), Date.now(), { animate: true });
-        setAssistantVisualState('complete', 1800);
-        assistantSound('complete');
-      }
-
           return content;
         });
         const payload = { contents };
