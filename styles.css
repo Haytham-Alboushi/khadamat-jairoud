@@ -2454,3 +2454,20 @@ body.assistant-mode .assistant-composer {
   width: 56px;
   height: 56px;
 }
+/* زر مشاركة واتساب الموحد */
+.wa-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: calc(14px * var(--fs-scale, 1));
+  padding: 8px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.wa-share-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
