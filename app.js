@@ -246,7 +246,6 @@
       clearTimeout(timer);
     }
   }
-
   async function fetchAll() {
     if (CFG.WORKER_URL) {
       const workerEndpoint = `${CFG.WORKER_URL.replace(/\/+$/, '')}/data`;
@@ -340,6 +339,7 @@
     applySettings();
     renderAll();
   }
+
   function applySettings() {
     const s = state.settings;
     document.title = text(s.app_name, 'خدمات جيرود');
@@ -362,7 +362,6 @@
     if (logo && $('app-logo')) $('app-logo').src = logo;
     document.documentElement.style.setProperty('--primary', document.documentElement.getAttribute('data-theme') === 'dark' ? '#16A36A' : '#0E6B47');
   }
-
   function currentNeighborhood() {
     const saved = localStorage.getItem('jeroud-neighborhood');
     if (saved && state.neighborhoods.includes(saved)) return saved;
@@ -442,6 +441,7 @@
     document.body.append(wrap);
     input.focus();
   }
+
   function create(tag, cls, content) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -452,7 +452,6 @@
   function empty(container, msg) {
     if (container) container.replaceChildren(create('div', 'empty-state', msg));
   }
-
   function parseWaterSlot(r) {
     const nb = text(r?.neighborhood);
     const parsed = nb && text(r?.next_time) ? safeDate(r.next_time) : null;
@@ -508,7 +507,7 @@
     const { active, upcoming } = getWaterSlots();
     container.replaceChildren();
 
-      const strip = buildCityWaterStrip(active, upcoming);
+    const strip = buildCityWaterStrip(active, upcoming);
     if (strip) container.append(strip);
 
     const myActive = active.find((s) => s.nb === target);
@@ -544,7 +543,9 @@
     }
     container.append(box);
   }
-   function renderWaterDetail(container, neighborhood) {
+
+
+  function renderWaterDetail(container, neighborhood) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const target = text(neighborhood);
@@ -604,7 +605,6 @@
       container.append(liveSec);
     }
 
-
     const otherSec = create('div', 'water-detail-section');
     otherSec.append(create('h4', 'water-sec-title', '🏘️ باقي أحياء جيرود'));
     const searchInput = create('input', 'field water-search-input');
@@ -660,6 +660,7 @@
     otherSec.append(searchInput, otherList);
     container.append(otherSec);
   }
+
   function getPharmacyTimes(r) {
     const d = safeDate(r.date);
     const start = normalizeDigits(String(r.start_time || '').trim()).match(/^(\d{1,2}):(\d{2})$/);
@@ -825,6 +826,7 @@
       ...untimed.map((x) => ({ r: x.r, t: null, key: x.key, badge: '' }))
     ];
   }
+
   function renderPharmacies() {
     const list = $('pharmacy-list');
     if (!list) return;
@@ -1502,6 +1504,7 @@
     });
     document.querySelectorAll('.force-update').forEach((btn) => btn.addEventListener('click', forceUpdate));
   }
+
   function setupServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker
@@ -1542,7 +1545,6 @@
       }
     });
   }
-
   function buildAIContext() {
     const lines = [];
     const nl = nbSaved() || 'غير محدد';
@@ -1605,6 +1607,7 @@
     }
     return lines.join('\n').slice(0, 4500);
   }
+
   function setupAIAssistant() {
     const form = $('ai-form');
     const input = $('ai-input');
@@ -1663,6 +1666,7 @@
     const scrollChat = (force = false) => {
       if (chat && (force || chatNearBottom())) chat.scrollTop = chat.scrollHeight;
     };
+
     function renderChat() {
       if (!chat) return;
       chat.replaceChildren();
@@ -1728,7 +1732,6 @@
         list.append(item);
       });
     }
-
     function splitAssistantReplyIntoLines(message, maxWidth, font) {
       const canvas = document.createElement('canvas');
       const context = canvas.getContext('2d');
@@ -1769,6 +1772,7 @@
       });
       return output.length ? output : ['\u00a0'];
     }
+
     async function revealAssistantReplyByLine(bubble, message) {
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion || !bubble || !chat) {
@@ -1864,6 +1868,7 @@
       try { localStorage.setItem(RATE_KEY, JSON.stringify(stamps)); } catch {}
       return true;
     }
+
     async function sendQuestion(rawQuestion) {
       const question = String(rawQuestion || '').trim();
       if (!question || !/[\p{L}\p{N}]/u.test(question) || sending) return;
@@ -1891,22 +1896,23 @@
       assistantSound('thinking');
       showThinking();
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), CFG.FETCH_TIMEOUT_MS);
+      const timer = setTimeout(() => controller.abort(), 25000);
       try {
+        const isCheck = question.startsWith('فحص_المفاتيح');
+        const adminKey = isCheck ? question.replace(/^فحص_المفاتيح[:\s-]*/, '').trim().split(/\s+/)[0] : '';
         const conversation = activeConversation();
         const recentMessages = conversation.messages.slice(-4);
         const contents = recentMessages.map((message, index) => {
           const content = { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.text }] };
-          if (index === recentMessages.length - 1 && message.role === 'user') {
+          if (!isCheck && index === recentMessages.length - 1 && message.role === 'user') {
             content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
           }
           return content;
         });
         const payload = { contents };
-              const isCheck = question.startsWith('فحص_المفاتيح');
-        const adminKey = isCheck ? question.replace('فحص_المفاتيح', '').trim() : '';
+        const workerBase = (CFG?.WORKER_URL || 'https://workers.dev').replace(/\/+$/, '');
         const targetUrl = isCheck
-          ? 'https://gentle-breeze-c53b.haythamalboushi10.' + 'workers.dev'
+          ? workerBase
           : ['https://', 'ai-proxy-pi-three.', 'vercel', '.app/api/chat'].join('');
         const reqHeaders = { 'Content-Type': 'application/json' };
         if (isCheck && adminKey) reqHeaders['X-Admin-Key'] = adminKey;
@@ -1917,7 +1923,7 @@
           signal: controller.signal
         });
 
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok && !(isCheck && res.status === 403)) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (!reply || !String(reply).trim()) throw new Error('empty');
@@ -1941,7 +1947,6 @@
         if (submit) submit.disabled = false;
       }
     }
-
     [input, homeInput].filter(Boolean).forEach((field) => {
       field.addEventListener('focus', () => {
         if (!sending) setAssistantVisualState('listening');
@@ -1985,6 +1990,7 @@
     renderChat();
     renderHistory();
   }
+
   let audioCtx = null;
   let lastMoveSound = 0;
   let soundPreference = 'on';
@@ -2102,6 +2108,7 @@
       audio.play().catch(() => {});
     } catch {}
   }
+
   function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
     const sounds = {
@@ -2370,6 +2377,7 @@
       assistantSound('happy');
       showView('assistant');
     };
+
     fab.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse' && dragPointerId === null) freeze();
     });
