@@ -10,17 +10,29 @@
   const APP_URL = ['https://', 'haytham-alboushi.', 'github.io', '/khadamat-jairoud/'].join('');
   const WA_BASE = ['https://', 'wa.me', '/?text='].join('');
 
-  const TARGET_SELECTORS = [
+  const CARD_SELECTORS = [
     '#water-detail .item-card',
+    '#water-detail article',
+    '#water-detail .water-card',
     '#home-water .item-card',
+    '#home-water article',
     '#pharmacy-list .item-card',
     '#home-pharmacies .item-card',
-    '#emergency-list .item-card',
-    '#home-emergency .item-card'
+    '#emergency-list .item-card'
   ].join(', ');
 
-  const EMPTY_PATTERN = /(لا يوجد|غير مسجل|غير محدد|لا تتوفر|قريباً|انتهى الدور|لم يُحدد|لم يحدد)/i;
+  const NO_DATA_PATTERN = /(لا يوجد موعد|لا توجد مواعيد|لا تتوفر مواعيد|لم يُحدد موعد|لم يحدد موعد|لا توجد أرقام|لا توجد صيدليات)/i;
   const PHONE_PATTERN = /(الهاتف|هاتف|موبايل|09\d{7,}|011\d{6,})/i;
+
+  function isCardEmpty(el) {
+    if (!el || el.querySelector('.skeleton-loader, .empty-state')) return true;
+    const txt = (el.innerText || '').trim();
+    if (!txt) return true;
+    if (NO_DATA_PATTERN.test(txt)) return true;
+    // إذا لم يحتوِ النص على أي رقم (ساعة أو تاريخ أو هاتف) فهو غالباً رسالة فارغة
+    if (!/\d/.test(txt)) return true;
+    return false;
+  }
 
   function formatCardMessage(card) {
     const isPharmacy = Boolean(card.closest('#pharmacy-list, #home-pharmacies'));
@@ -72,32 +84,40 @@
     a.remove();
   }
 
+  function addBtnToElement(container) {
+    if (!container || container.querySelector('.wa-share-btn')) return;
+    if (isCardEmpty(container)) return;
+
+    let actions = container.querySelector('.item-actions');
+    if (!actions) {
+      actions = document.createElement('div');
+      actions.className = 'item-actions';
+      container.appendChild(actions);
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary-button wa-share-btn';
+    btn.innerHTML = `${SHARE_ICON}<span>مشاركة واتساب</span>`;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const msg = formatCardMessage(container);
+      if (msg) openWhatsApp(msg);
+    });
+
+    actions.appendChild(btn);
+  }
+
   function attachShareButtons() {
-    document.querySelectorAll(TARGET_SELECTORS).forEach((card) => {
-      if (card.querySelector('.wa-share-btn')) return;
+    document.querySelectorAll(CARD_SELECTORS).forEach(addBtnToElement);
 
-      const rawText = card.innerText || '';
-      if (!rawText.trim() || EMPTY_PATTERN.test(rawText)) return;
-
-      let actions = card.querySelector('.item-actions');
-      if (!actions) {
-        actions = document.createElement('div');
-        actions.className = 'item-actions';
-        card.appendChild(actions);
+    // دعم عرض موعد المياه المباشر في الرئيسية أو صفحة المياه إذا لم يكن داخل بطاقة فرعية
+    ['home-water', 'water-detail'].forEach((id) => {
+      const box = document.getElementById(id);
+      if (box && !box.querySelector('.item-card, article, .water-card')) {
+        addBtnToElement(box);
       }
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'secondary-button wa-share-btn';
-      btn.innerHTML = `${SHARE_ICON}<span>مشاركة واتساب</span>`;
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const msg = formatCardMessage(card);
-        if (msg) openWhatsApp(msg);
-      });
-
-      actions.appendChild(btn);
     });
   }
 
