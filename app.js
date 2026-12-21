@@ -2564,6 +2564,6 @@
   }
 
   setupUniversalWhatsAppShare();
-})();
+// end
 
   
