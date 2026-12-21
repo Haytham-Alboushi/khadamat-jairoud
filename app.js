@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-   const SITE_URL = 'https://haytham-alboushi.' + 'github.io/khadamat-jairoud/';
+  const SITE_URL = 'https://haytham-alboushi.' + 'github.io/khadamat-jairoud/';
   const ALERTS_TAB = 'تنبيهات';
   const SHIFT_LABELS = { morning: 'مناوبة صباحية', evening: 'مناوبة مسائية', night: 'مناوبة ليلية' };
   const CFG = window.APP_CONFIG;
@@ -14,6 +14,7 @@
     emergencyRows: [],
     ads: [],
     alerts: [],
+    waterSearch: '',
     hapticDone: false,
     deferredInstall: null,
     swRegistration: null,
@@ -45,7 +46,6 @@
       return '';
     }
   };
-
   const normalizeDigits = (raw) =>
     String(raw ?? '')
       .replace(/[٠-٩]/g, (d) => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
@@ -90,7 +90,6 @@
     guess = utc - damascusOffset(new Date(guess)) * 60000;
     return guess;
   };
-
   const fmtDate = (epoch) => {
     if (!Number.isFinite(epoch)) return 'غير محدد';
     const date = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
@@ -137,28 +136,29 @@
     return `يوم ${pick('weekday')} ${pick('day')} ${pick('month')} الساعة ${Number(c('hour')) || 12}:${c('minute').padStart(2, '0')} ${period}`;
   };
 
-  function humanClock(raw) {
+  function humanClock(raw, isEnd = false) {
     const m = normalizeDigits(String(raw || '').trim()).match(/^(\d{1,2}):(\d{2})$/);
     if (!m) return 'وقت غير محدد';
     const h = Number(m[1]), minute = Number(m[2]);
-    const period = h < 12 ? 'صباحاً' : 'مساءً';
+    if (h === 0 && minute === 0) return '12:00 ليلاً';
+    const period = h < 12 ? (isEnd && h <= 5 ? 'بعد منتصف الليل' : 'صباحاً') : 'مساءً';
     const hour12 = h % 12 || 12;
     const minuteText = String(minute).padStart(2, '0');
     return `${hour12}:${minuteText} ${period}`;
   }
 
   function humanShiftTimes(r) {
-    const start = humanClock(r.start_time);
-    const end = humanClock(r.end_time);
+    const start = humanClock(r.start_time, false);
+    const end = humanClock(r.end_time, true);
     const times = getPharmacyTimes(r);
     const crossesMidnight = !!times && (() => {
       const startParts = normalizeDigits(String(r.start_time || '')).split(':').map(Number);
       const endParts = normalizeDigits(String(r.end_time || '')).split(':').map(Number);
+      if (endParts[0] === 0 && endParts[1] === 0) return false;
       return endParts[0] * 60 + endParts[1] <= startParts[0] * 60 + startParts[1];
     })();
-    return { start, end: crossesMidnight ? `${end.replace(/ صباحاً$/, '')} بعد منتصف الليل` : end, crossesMidnight };
+    return { start, end, crossesMidnight };
   }
-
   function logTelemetry(source, raw, extra = {}) {
     try {
       const timeStr = state.lastRefresh ? fmtDate(state.lastRefresh) : 'الآن';
@@ -228,7 +228,7 @@
 
   async function fetchTab(tab) {
     const bust = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CFG.SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&t=${bust}`;
+    const url = `https://google.com{encodeURIComponent(CFG.SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}&t=${bust}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CFG.FETCH_TIMEOUT_MS);
     try {
@@ -247,7 +247,7 @@
     }
   }
 
-   async function fetchAll() {
+  async function fetchAll() {
     if (CFG.WORKER_URL) {
       const workerEndpoint = `${CFG.WORKER_URL.replace(/\/+$/, '')}/data`;
       const controller = new AbortController();
@@ -340,7 +340,6 @@
     applySettings();
     renderAll();
   }
-
   function applySettings() {
     const s = state.settings;
     document.title = text(s.app_name, 'خدمات جيرود');
@@ -443,7 +442,6 @@
     document.body.append(wrap);
     input.focus();
   }
-
   function create(tag, cls, content) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
@@ -455,55 +453,216 @@
     if (container) container.replaceChildren(create('div', 'empty-state', msg));
   }
 
-  function renderWater(container, neighborhood) {
-    if (!container) return;
-    if (!Object.keys(state.data).length && !state.lastError) {
-      return;
+  function parseWaterSlot(r) {
+    const nb = text(r?.neighborhood);
+    const parsed = nb && text(r?.next_time) ? safeDate(r.next_time) : null;
+    if (!parsed) return null;
+    const startEpoch = damascusDateToEpoch(parsed);
+    if (!Number.isFinite(startEpoch)) return null;
+    let endEpoch = NaN;
+    const endRaw = normalizeDigits(text(r.end_time));
+    const endMatch = endRaw.match(/^(\d{1,2}):(\d{2})$/);
+    if (endMatch) {
+      const endObj = { ...parsed, h: Number(endMatch[1]), mi: Number(endMatch[2]) };
+      endEpoch = damascusDateToEpoch(endObj);
+      if (endEpoch <= startEpoch) endEpoch += 86400000;
     }
-    const target = text(neighborhood);
-    const rows = (state.data.Water || []).filter(
-      (r) => text(r.neighborhood) === target && text(r.next_time)
-    );
-    const now = Date.now();
-    const parsedRows = rows
-      .map((r) => {
-        const parsed = safeDate(r.next_time);
-        const epoch = parsed ? damascusDateToEpoch(parsed) : NaN;
-        return { r, epoch };
-      })
-      .filter((x) => Number.isFinite(x.epoch));
-
-    const future = parsedRows.filter((x) => x.epoch > now).sort((a, b) => a.epoch - b.epoch);
-    container.replaceChildren();
-
-    if (!future.length) {
-      container.append(
-        create(
-          'p',
-          'muted',
-          parsedRows.length
-            ? 'لا يوجد موعد قادم مسجل حالياً.'
-            : 'لا توجد بيانات مياه مسجلة لهذا الحي.'
-        )
-      );
-      return;
-    }
-
-    const { epoch } = future[0];
-    container.append(create('div', 'big-time', fmtWaterSentence(epoch)), create('p', 'water-date', fmtRelative(epoch)));
-    const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-    share.href = `https://wa.me/?text=${encodeURIComponent(`موعد المياه في حي ${target}: ${fmtRelative(epoch)}، ${fmtDate(epoch)}. خدمات جيرود\n${SITE_URL}`)}`;
-    share.target = '_blank'; share.rel = 'noopener noreferrer';
-    container.append(share);
+    return { r, nb, startEpoch, endEpoch, endRaw };
   }
 
+  function getWaterSlots() {
+    const now = Date.now();
+    const valid = (state.data.Water || []).map(parseWaterSlot).filter(Boolean);
+    const active = valid
+      .filter((s) => Number.isFinite(s.endEpoch) && s.startEpoch <= now && now < s.endEpoch)
+      .sort((a, b) => a.startEpoch - b.startEpoch);
+    const upcoming = valid
+      .filter((s) => s.startEpoch > now)
+      .sort((a, b) => a.startEpoch - b.startEpoch);
+    return { active, upcoming };
+  }
+
+  function buildCityWaterStrip(active, upcoming) {
+    const strip = create('div', 'city-water-strip');
+    if (active.length) {
+      const s = active[0];
+      strip.classList.add('is-live');
+      const dot = create('span', 'live-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      const endStr = humanClock(s.endRaw, true);
+      strip.append(dot, create('span', '', `المياه تضخ الآن في: حي ${s.nb} (مستمرة حتى الساعة ${endStr})`));
+      return strip;
+    }
+    if (upcoming.length) {
+      const s = upcoming[0];
+      strip.append(create('span', '', `💧 الدور القادم في جيرود: حي ${s.nb} — ${fmtWaterSentence(s.startEpoch)}`));
+      return strip;
+    }
+    return null;
+  }
+
+  function renderHomeWater(container, neighborhood) {
+    if (!container) return;
+    if (!Object.keys(state.data).length && !state.lastError) return;
+    const target = text(neighborhood);
+    const { active, upcoming } = getWaterSlots();
+    container.replaceChildren();
+
+    const strip = buildCityWaterStrip(active, upcoming);
+    if (strip) container.append(strip);
+
+    const myActive = active.find((s) => s.nb === target);
+    const myUpcoming = upcoming.find((s) => s.nb === target);
+    const box = create('div', 'my-water-box');
+
+    if (myActive) {
+      const endStr = humanClock(myActive.endRaw, true);
+      box.append(
+        create('div', 'big-time is-live-text', `🟢 المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
+        create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
+      );
+      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      share.href = `https://wa.me{encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`)}`;
+      share.target = '_blank'; share.rel = 'noopener noreferrer';
+      box.append(share);
+    } else if (myUpcoming) {
+      const rangeText = Number.isFinite(myUpcoming.endEpoch)
+        ? `${fmtWaterSentence(myUpcoming.startEpoch)} (حتى الساعة ${humanClock(myUpcoming.endRaw, true)})`
+        : fmtWaterSentence(myUpcoming.startEpoch);
+      box.append(
+        create('div', 'big-time', rangeText),
+        create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
+      );
+      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      share.href = `https://wa.me{encodeURIComponent(`موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}`)}`;
+      share.target = '_blank'; share.rel = 'noopener noreferrer';
+      box.append(share);
+    } else {
+      box.append(create('p', 'muted water-not-turn', 'ℹ️ دور المياه ليس لحيك حالياً'));
+    }
+    container.append(box);
+  }
+  function renderWaterDetail(container, neighborhood) {
+    if (!container) return;
+    if (!Object.keys(state.data).length && !state.lastError) return;
+    const target = text(neighborhood);
+    const { active, upcoming } = getWaterSlots();
+    container.replaceChildren();
+
+    const mySec = create('div', 'water-detail-section');
+    mySec.append(create('h4', 'water-sec-title', `📍 حيك المختار (${target})`));
+    const myCard = create('div', 'item-card water-my-card');
+    const myActive = active.find((s) => s.nb === target);
+    const myUpcoming = upcoming.find((s) => s.nb === target);
+
+    if (myActive) {
+      const endStr = humanClock(myActive.endRaw, true);
+      myCard.append(
+        create('div', 'big-time is-live-text', `🟢 المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
+        create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
+      );
+      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      share.href = `https://wa.me{encodeURIComponent(`المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}`)}`;
+      share.target = '_blank'; share.rel = 'noopener noreferrer';
+      myCard.append(share);
+    } else if (myUpcoming) {
+      const rangeText = Number.isFinite(myUpcoming.endEpoch)
+        ? `${fmtWaterSentence(myUpcoming.startEpoch)} (حتى الساعة ${humanClock(myUpcoming.endRaw, true)})`
+        : fmtWaterSentence(myUpcoming.startEpoch);
+      myCard.append(
+        create('div', 'big-time', rangeText),
+        create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
+      );
+      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
+      share.href = `https://wa.me{encodeURIComponent(`موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}`)}`;
+      share.target = '_blank'; share.rel = 'noopener noreferrer';
+      myCard.append(share);
+    } else {
+      myCard.append(create('p', 'muted', 'ℹ️ دور المياه ليس لحيك حالياً'));
+    }
+    mySec.append(myCard);
+    container.append(mySec);
+
+    if (active.length) {
+      const liveSec = create('div', 'water-detail-section');
+      liveSec.append(create('h4', 'water-sec-title', '🟢 الضخ النشط في جيرود الآن'));
+      const liveList = create('div', 'list');
+      active.forEach((s) => {
+        const card = create('article', 'item-card water-live-card');
+        const head = create('h4', '');
+        const dot = create('span', 'live-dot');
+        dot.setAttribute('aria-hidden', 'true');
+        head.append(dot, document.createTextNode(`حي ${s.nb}`));
+        card.append(head, create('p', '', `مستمرة حتى الساعة ${humanClock(s.endRaw, true)}`));
+        liveList.append(card);
+      });
+      liveSec.append(liveList);
+      container.append(liveSec);
+    }
+
+    const otherSec = create('div', 'water-detail-section');
+    otherSec.append(create('h4', 'water-sec-title', '🏘️ باقي أحياء جيرود'));
+    const searchInput = create('input', 'field water-search-input');
+    searchInput.type = 'search';
+    searchInput.placeholder = 'ابحث عن اسم الحي...';
+    searchInput.value = state.waterSearch || '';
+    const otherList = create('div', 'list');
+
+    const paintOthers = () => {
+      const q = norm(searchInput.value);
+      const allNbs = new Set(state.neighborhoods);
+      upcoming.forEach((s) => allNbs.add(s.nb));
+      active.forEach((s) => allNbs.add(s.nb));
+      const items = Array.from(allNbs)
+        .filter((nb) => nb !== target && (!q || norm(nb).includes(q)))
+        .map((nb) => {
+          const act = active.find((s) => s.nb === nb);
+          const upc = upcoming.find((s) => s.nb === nb);
+          const rank = act ? 0 : upc ? 1 : 2;
+          const sortTime = act ? act.startEpoch : upc ? upc.startEpoch : Infinity;
+          return { nb, act, upc, rank, sortTime };
+        })
+        .sort((a, b) => a.rank - b.rank || a.sortTime - b.sortTime || a.nb.localeCompare(b.nb, 'ar'));
+
+      otherList.replaceChildren();
+      if (!items.length) {
+        otherList.append(create('p', 'empty-state', 'لا توجد أحياء مطابقة لبحثك.'));
+        return;
+      }
+      items.forEach(({ nb, act, upc }) => {
+        const card = create('article', 'item-card');
+        card.append(create('h4', '', `حي ${nb}`));
+        if (act) {
+          card.append(create('p', '', `🟢 تضخ الآن حتى الساعة ${humanClock(act.endRaw, true)}`));
+        } else if (upc) {
+          const endPart = Number.isFinite(upc.endEpoch) ? ` (حتى ${humanClock(upc.endRaw, true)})` : '';
+          card.append(
+            create('p', '', `${fmtWaterSentence(upc.startEpoch)}${endPart}`),
+            create('p', 'muted', fmtRelative(upc.startEpoch))
+          );
+        } else {
+          card.append(create('p', 'muted', 'لا يوجد موعد مسجل حالياً'));
+        }
+        otherList.append(card);
+      });
+    };
+
+    searchInput.addEventListener('input', () => {
+      state.waterSearch = searchInput.value;
+      paintOthers();
+    });
+    paintOthers();
+    otherSec.append(searchInput, otherList);
+    container.append(otherSec);
+  }
   function getPharmacyTimes(r) {
     const d = safeDate(r.date);
     const start = normalizeDigits(String(r.start_time || '').trim()).match(/^(\d{1,2}):(\d{2})$/);
     const end = normalizeDigits(String(r.end_time || '').trim()).match(/^(\d{1,2}):(\d{2})$/);
     if (!d || !start || !end) return null;
+    const endH = Number(end[1]), endMi = Number(end[2]);
     const a = { ...d, h: Number(start[1]), mi: Number(start[2]) };
-    const b = { ...d, h: Number(end[1]), mi: Number(end[2]) };
+    const b = { ...d, h: endH, mi: endMi };
     let startEpoch = damascusDateToEpoch(a);
     let endEpoch = damascusDateToEpoch(b);
     if (endEpoch <= startEpoch) endEpoch += 86400000;
@@ -542,7 +701,7 @@
     const lon = Number(normalizeDigits(r.longitude));
     if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 &&
         text(r.latitude) !== '' && text(r.longitude) !== '') {
-      return `https://www.google.com/maps?q=${lat},${lon}`;
+      return `https://google.com{lat},${lon}`;
     }
     return '';
   }
@@ -558,7 +717,8 @@
     head.append(document.createTextNode(text(r.name)));
     card.append(head);
     const label = SHIFT_LABELS[shiftKind(r)];
-    card.append(create('p', '', `${text(r.neighborhood, 'الحي غير محدد')} · ${label}`));
+    const placeLine = [text(r.neighborhood), label].filter(Boolean).join(' · ');
+    card.append(create('p', '', placeLine));
     if (text(r.address)) card.append(create('p', '', text(r.address)));
     const times = getPharmacyTimes(r);
     const dateLabel = times ? new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
@@ -588,7 +748,6 @@
     if (actions.childElementCount) card.append(actions);
     return card;
   }
-
   function pharmacyShareBlock(r) {
     const label = SHIFT_LABELS[shiftKind(r)];
     const parsed = getPharmacyTimes(r);
@@ -605,7 +764,7 @@
 
   function openWhatsApp(msg) {
     const a = document.createElement('a');
-    a.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    a.href = `https://wa.me{encodeURIComponent(msg)}`;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     document.body.append(a);
@@ -634,14 +793,6 @@
     return d ? `${String(d.y).padStart(4,'0')}-${String(d.mo).padStart(2,'0')}-${String(d.d).padStart(2,'0')}` : '';
   }
 
-  function dateLabel(key) {
-    const [y,m,d] = key.split('-').map(Number);
-    const epoch = damascusDateToEpoch({y,mo:m,d,h:12,mi:0});
-    const day = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {timeZone:CFG.TIME_ZONE, weekday:'long', day:'numeric', month:'long'}).format(new Date(epoch));
-    const diff = Math.round((Date.UTC(y,m-1,d)-Date.UTC(...damascusTodayKey().split('-').map(Number).map((v,i)=>i===1?v-1:v)))/86400000);
-    return `${diff === 0 ? 'اليوم · ' : diff === 1 ? 'غداً · ' : ''}${day}`;
-  }
-
   function damascusTomorrowKey() {
     const [y, m, d] = damascusTodayKey().split('-').map(Number);
     const t = new Date(Date.UTC(y, m - 1, d + 1));
@@ -664,72 +815,77 @@
     const untimed = items.filter((x) => !x.t).sort((a, b) => a.key.localeCompare(b.key));
     const nextStart = upcoming.length ? upcoming[0].t.startEpoch : null;
     return [
-      ...live.map((x) => ({ r: x.r, badge: 'now' })),
-      ...upcoming.map((x) => ({ r: x.r, badge: x.t.startEpoch === nextStart ? 'next' : '' })),
-      ...untimed.map((x) => ({ r: x.r, badge: '' }))
+      ...live.map((x) => ({ r: x.r, t: x.t, key: x.key, badge: 'now' })),
+      ...upcoming.map((x) => ({ r: x.r, t: x.t, key: x.key, badge: x.t.startEpoch === nextStart ? 'next' : '' })),
+      ...untimed.map((x) => ({ r: x.r, t: null, key: x.key, badge: '' }))
     ];
   }
-
   function renderPharmacies() {
     const list = $('pharmacy-list');
     if (!list) return;
     list.replaceChildren();
+    const now = Date.now();
     const today = damascusTodayKey();
-    const ended = state.pharmacyRows
+    const tomorrow = damascusTomorrowKey();
+    const sched = pharmacySchedule();
+
+    const liveItems = sched.filter((x) => x.badge === 'now');
+    const todayUpcoming = sched.filter((x) => x.badge !== 'now' && x.key === today);
+    const tomorrowItems = sched.filter((x) => x.badge !== 'now' && x.key === tomorrow);
+    const endedToday = state.pharmacyRows
       .map((r) => ({ r, t: getPharmacyTimes(r), badge: 'ended' }))
-      .filter(({ r, t }) => t && t.endEpoch <= Date.now() && dateKey(r.date) === today)
+      .filter(({ r, t }) => t && t.endEpoch <= now && dateKey(r.date) === today)
       .sort((x, y) => x.t.startEpoch - y.t.startEpoch);
-    const items = [...ended, ...pharmacySchedule()];
-    if (!items.length) { empty(list, 'لا توجد مناوبات مسجلة لليوم أو لغدٍ.'); return; }
-    items.forEach(({ r, badge }) => list.append(pharmacyCard(r, badge)));
+
+    const sections = [
+      { title: '🟢 مناوبة الآن', items: liveItems, cls: '' },
+      { title: '⏰ قادمة اليوم', items: todayUpcoming, cls: '' },
+      { title: '📅 مناوبات الغد', items: tomorrowItems, cls: '' },
+      { title: '⚪ مناوبات انتهت اليوم', items: endedToday, cls: 'is-ended-group' }
+    ].filter((s) => s.items.length > 0);
+
+    if (!sections.length) {
+      empty(list, 'لا توجد مناوبات مسجلة لليوم أو لغدٍ.');
+      return;
+    }
+
+    sections.forEach((sec) => {
+      const wrap = create('div', `pharm-time-group ${sec.cls}`.trim());
+      wrap.append(create('h3', 'pharm-group-title', sec.title));
+      const groupList = create('div', 'list');
+      sec.items.forEach(({ r, badge }) => groupList.append(pharmacyCard(r, badge)));
+      wrap.append(groupList);
+      list.append(wrap);
+    });
   }
 
   function renderHomePharmacies() {
     const host = $('home-pharmacies');
     if (!host) return;
     host.replaceChildren();
-    const items = pharmacySchedule().slice(0, 1);
-    if (!items.length) { empty(host, 'لا توجد صيدليات مناوبة مسجلة حالياً.'); return; }
-    items.forEach(({ r, badge }) => host.append(pharmacyCard(r, badge)));
+    const sched = pharmacySchedule();
+    const live = sched.filter((x) => x.badge === 'now');
+    if (live.length) {
+      live.forEach(({ r, badge }) => host.append(pharmacyCard(r, badge)));
+      return;
+    }
+    const today = damascusTodayKey();
+    const tonight = sched.filter((x) => x.key === today && x.badge !== 'now');
+    const nextGroup = tonight.length ? tonight : sched.filter((x) => x.badge === 'next');
+    if (!nextGroup.length) {
+      empty(host, 'لا توجد صيدليات مناوبة مسجلة حالياً.');
+      return;
+    }
+    host.append(create('h4', 'home-pharm-subhead', '⏰ المناوبة القادمة الليلة'));
+    nextGroup.forEach(({ r, badge }) => host.append(pharmacyCard(r, badge)));
   }
 
   function renderLivePharmacyBar() {
     const bar = $('live-pharmacy-bar');
     if (!bar) return;
-    const live = pharmacySchedule().filter((x) => x.badge === 'now').slice(0, 1);
     bar.replaceChildren();
-    if (!live.length) { bar.hidden = true; return; }
-    bar.append(create('h3', 'live-bar-title', 'الصيدلية المناوبة الآن'));
-    live.forEach(({ r }) => {
-      const item = create('div', 'live-item');
-      const head = create('div', 'live-item-head');
-      const dot = create('span', 'live-dot');
-      dot.setAttribute('aria-hidden', 'true');
-      head.append(dot, create('strong', '', text(r.name)), create('span', 'live-kind', SHIFT_LABELS[shiftKind(r)]));
-      item.append(head);
-      const place = [text(r.neighborhood), text(r.address)].filter(Boolean).join(' · ');
-      if (place) item.append(create('p', 'live-place', place));
-      const actions = create('div', 'item-actions');
-      const tel = phoneURL(r.phone);
-      if (tel) {
-        const a = create('a', 'call-button', 'اتصال بالصيدلية');
-        a.href = tel;
-        a.addEventListener('click', buzz);
-        actions.append(a);
-      }
-      const map = mapURL(r);
-      if (map) {
-        const a = create('a', 'small-link', 'العرض على الخريطة');
-        a.href = map; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        actions.append(a);
-      }
-      if (actions.childElementCount) item.append(actions);
-      bar.append(item);
-    });
-    bar.hidden = false;
-    liveHaptic();
+    bar.hidden = true;
   }
-
   function renderAlerts() {
     const card = $('alerts-card');
     const list = $('alerts-list');
@@ -851,7 +1007,6 @@
         container.append(card);
       });
   }
-
   function evaluateAd(r, placement) {
     if (!bool(r.active)) {
       return { valid: false, reason: 'inactive' };
@@ -904,7 +1059,7 @@
       const destUrl = escapeURL(r.destination_url);
       const wa = normalizeWhatsApp(state.settings.ads_whatsapp);
       const fallbackWaUrl = wa
-        ? `https://wa.me/${wa}?text=${encodeURIComponent(`مرحباً، أستفسر بخصوص إعلان: ${text(r.title, 'خدمات جيرود')}`)}`
+        ? `https://wa.me{wa}?text=${encodeURIComponent(`مرحباً، أستفسر بخصوص إعلان: ${text(r.title, 'خدمات جيرود')}`)}`
         : '';
 
       const a = create('a', 'ad-card');
@@ -984,15 +1139,14 @@
       list.append(card);
     });
   }
-
   function renderAll() {
     const n = nbSaved();
     ['home', 'water', 'settings'].forEach((k) => {
       if ($(`${k}-nb-name`)) $(`${k}-nb-name`).textContent = n || 'لم يُحدَّد بعد';
     });
     if (n) {
-      renderWater($('home-water'), n);
-      renderWater($('water-detail'), n);
+      renderHomeWater($('home-water'), n);
+      renderWaterDetail($('water-detail'), n);
     } else {
       empty($('home-water'), 'اختر حيك لعرض موعد المياه.');
       empty($('water-detail'), 'اختر حيك لعرض موعد المياه.');
@@ -1112,8 +1266,7 @@
       state.refreshing = false;
     }
   }
-
-   function trackVisit() {
+  function trackVisit() {
     const id =
       localStorage.getItem(CFG.USER_KEY) ||
       crypto.randomUUID?.() ||
@@ -1129,7 +1282,7 @@
     sendStats({ visitor_id: id, day, kind });
   }
 
-    function sendStats(payload) {
+  function sendStats(payload) {
     const base = text(state.settings.stats_endpoint) || `${CFG.WORKER_URL.replace(/\/+$/, '')}/stats`;
     if (!escapeURL(base)) return;
     try {
@@ -1142,7 +1295,6 @@
       }).catch(() => {});
     } catch {}
   }
-
 
   function setupInstall() {
     const dialog = $('install-dialog');
@@ -1261,7 +1413,6 @@
     });
     $('install-settings')?.addEventListener('click', openDialog);
   }
-
   function setupTheme() {
     const select = $('theme-select');
     if (!select) return;
@@ -1310,7 +1461,7 @@
         const wa = normalizeWhatsApp(state.settings.ads_whatsapp);
         if (wa) {
           window.open(
-            `https://wa.me/${wa}?text=${encodeURIComponent('مرحباً، أريد الإعلان في تطبيق خدمات جيرود.')}`,
+            `https://wa.me{wa}?text=${encodeURIComponent('مرحباً، أريد الإعلان في تطبيق خدمات جيرود.')}`,
             '_blank',
             'noopener'
           );
@@ -1346,7 +1497,6 @@
     });
     document.querySelectorAll('.force-update').forEach((btn) => btn.addEventListener('click', forceUpdate));
   }
-
   function setupServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
     navigator.serviceWorker
@@ -1387,28 +1537,24 @@
       }
     });
   }
-    function buildAIContext() {
+
+  function buildAIContext() {
     const lines = [];
     const nl = nbSaved() || 'غير محدد';
     lines.push(`الحي المختار للمستخدم: ${nl}`);
 
-    lines.push('\n[مواعيد المياه القادمة]:');
-    const now = Date.now();
-    const bestByNb = new Map();
-    (state.data.Water || []).forEach((r) => {
-      const nb = text(r.neighborhood);
-      const parsed = nb && text(r.next_time) ? safeDate(r.next_time) : null;
-      const epoch = parsed ? damascusDateToEpoch(parsed) : NaN;
-      if (Number.isFinite(epoch) && epoch > now && (!bestByNb.has(nb) || epoch < bestByNb.get(nb).epoch)) {
-        bestByNb.set(nb, { r, epoch });
-      }
-    });
-    if (!bestByNb.size) {
-      lines.push('- لا توجد مواعيد مياه قادمة مسجلة حالياً.');
+    lines.push('\n[حالة المياه في جيرود]:');
+    const { active, upcoming } = getWaterSlots();
+    if (!active.length && !upcoming.length) {
+      lines.push('- لا توجد مواعيد مياه مسجلة حالياً.');
     } else {
-      bestByNb.forEach(({ r, epoch }, nb) => {
-        const note = text(r.note) ? ` (ملاحظة: ${text(r.note)})` : '';
-        lines.push(`- حي ${nb}: ${fmtWaterSentence(epoch)} (${fmtRelative(epoch)})${note}`);
+      active.forEach((s) => {
+        const endStr = Number.isFinite(s.endEpoch) ? ` حتى الساعة ${humanClock(s.endRaw, true)}` : '';
+        lines.push(`- [تضخ الآن] حي ${s.nb}: بدأت ${fmtWaterSentence(s.startEpoch)}${endStr}`);
+      });
+      upcoming.forEach((s) => {
+        const endStr = Number.isFinite(s.endEpoch) ? ` (تنتهي ${humanClock(s.endRaw, true)})` : '';
+        lines.push(`- [قادم] حي ${s.nb}: ${fmtWaterSentence(s.startEpoch)} (${fmtRelative(s.startEpoch)})${endStr}`);
       });
     }
 
@@ -1454,7 +1600,6 @@
     }
     return lines.join('\n').slice(0, 4500);
   }
-
   function setupAIAssistant() {
     const form = $('ai-form');
     const input = $('ai-input');
@@ -1513,7 +1658,6 @@
     const scrollChat = (force = false) => {
       if (chat && (force || chatNearBottom())) chat.scrollTop = chat.scrollHeight;
     };
-
     function renderChat() {
       if (!chat) return;
       chat.replaceChildren();
@@ -1588,7 +1732,7 @@
       const output = [];
       const paragraphs = String(message).replace(/\r\n?/g, '\n').split('\n');
 
-      paragraphs.forEach((paragraph, paragraphIndex) => {
+      paragraphs.forEach((paragraph) => {
         if (!paragraph) {
           output.push('\u00a0');
         } else {
@@ -1620,7 +1764,6 @@
       });
       return output.length ? output : ['\u00a0'];
     }
-
     async function revealAssistantReplyByLine(bubble, message) {
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion || !bubble || !chat) {
@@ -1716,8 +1859,7 @@
       try { localStorage.setItem(RATE_KEY, JSON.stringify(stamps)); } catch {}
       return true;
     }
-
-        async function sendQuestion(rawQuestion) {
+    async function sendQuestion(rawQuestion) {
       const question = String(rawQuestion || '').trim();
       if (!question || !/[\p{L}\p{N}]/u.test(question) || sending) return;
       showView('assistant');
@@ -1748,10 +1890,10 @@
       try {
         const conversation = activeConversation();
         const recentMessages = conversation.messages.slice(-4);
-             const contents = recentMessages.map((message, index) => {
+        const contents = recentMessages.map((message, index) => {
           const content = { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.text }] };
           if (index === recentMessages.length - 1 && message.role === 'user') {
-          content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
+            content.parts[0].text = '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + message.text;
           }
           return content;
         });
@@ -1830,7 +1972,6 @@
     renderChat();
     renderHistory();
   }
-
   let audioCtx = null;
   let lastMoveSound = 0;
   let soundPreference = 'on';
@@ -1871,7 +2012,7 @@
     activeOscillators.clear();
   }
 
-    let audioUnlocked = false;
+  let audioUnlocked = false;
   function resumeAudioFromGesture() {
     if (!storedSoundsEnabled()) return;
     try {
@@ -1880,7 +2021,6 @@
       audioCtx = audioCtx || new Ctx();
       if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
 
-      // تشغيل نبضة صامتة لفك قفل الصوت إجبارياً في متصفحات أندرويد وآيفون
       if (!audioUnlocked) {
         const silentBuf = audioCtx.createBuffer(1, 1, 22050);
         const src = audioCtx.createBufferSource();
@@ -1902,7 +2042,7 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-      // دالة توليد ملف WAV بصوت روبوتي حي ومضمون العمل على جميع الهواتف
+
   function playMobileWav(notes) {
     try {
       const sampleRate = 22050;
@@ -1913,14 +2053,11 @@
         for (let i = 0; i < len; i++) {
           const p = i / len;
           const t = i / sampleRate;
-          // التردد الأساسي مع انزلاق سريع
           const baseFreq = f1 + (f2 - f1) * p;
-          // إضافة اهتزاز حنجرة الروبوت السريع (FM Modulation)
           const vibrato = Math.sin(2 * Math.PI * roboMod * t) * (baseFreq * 0.14);
           phase += (2 * Math.PI * (baseFreq + vibrato)) / sampleRate;
 
           const env = Math.sin(Math.PI * p);
-          // دمج الموجة الأساسية مع توافقية معدنية لإعطاء طابع الروبوت
           const rawWave = Math.sin(phase) * 0.65 + Math.sin(phase * 2) * 0.25;
           const val = rawWave * env * 0.75;
           samples.push(Math.max(-1, Math.min(1, val)));
@@ -1952,30 +2089,21 @@
       audio.play().catch(() => {});
     } catch {}
   }
-
   function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
-    // [تردد البداية, تردد النهاية, المدة بالثانية, سرعة التذبذب الروبوتي]
     const sounds = {
-      // ضحكة/زقزقة روبوتية مزدوجة سريعة عند لمس الروبوت
       happy:     [[720, 1180, 0.06, 65], [960, 1520, 0.09, 75]],
-      // همهمة تفكير روبوتية فضولية "هممم-بيب؟"
       thinking:  [[380, 350, 0.11, 35], [390, 740, 0.20, 50]],
-      // زقزقة معالجة بيانات سريعة أثناء الكتابة
       writing:   [[920, 1240, 0.035, 85]],
-      // نغمة فرح وإنجاز روبوتية متصاعدة عند اكتمال الرد
       complete:  [[640, 940, 0.07, 55], [880, 1280, 0.08, 65], [1120, 1680, 0.14, 75]],
-      // صوت تذمر وحزن روبوتي هابط عند الخطأ
       error:     [[460, 310, 0.15, 28], [300, 175, 0.22, 22]],
-      // شهقة تفاجؤ روبوتية عند سحب الروبوت
       dragStart: [[520, 1380, 0.10, 70]],
-      // صوت قفزة واستقرار عند تركه
       dragEnd:   [[980, 560, 0.09, 45]]
     };
     if (sounds[kind]) playMobileWav(sounds[kind]);
   }
 
-    function setAssistantVisualState(status, resetAfter = 0) {
+  function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
     const labels = {
       idle: 'خدمات جيرود بين يديك',
@@ -2002,7 +2130,7 @@
     try { tone(420, 640, 0.18, 0.018); } catch {}
   }
 
-    function setupSounds() {
+  function setupSounds() {
     document.addEventListener('pointerdown', resumeAudioFromGesture, { passive: true });
     document.addEventListener('touchstart', resumeAudioFromGesture, { passive: true });
     const select = $('sound-select');
@@ -2019,10 +2147,10 @@
         }
       });
     }
-       document.addEventListener('click', (e) => {
+    document.addEventListener('click', (e) => {
       if (e.target.closest('#ai-fab')) return;
       if (e.target.closest('button, .call-button, .small-link, .quick-contacts a, .panel-heading a')) clickSound();
-    }, true); 
+    }, true);
   }
 
   function setupAssistantFab() {
@@ -2133,7 +2261,6 @@
       }
       return null;
     };
-
     const persistPosition = (pt) => {
       try { localStorage.setItem(POSITION_KEY, JSON.stringify({ x: pt.x, y: pt.y, pinned: true })); } catch {}
     };
@@ -2224,13 +2351,12 @@
         schedule();
       }, delay);
     };
+
     const openAssistant = () => {
       setAssistantVisualState('complete', 1200);
       assistantSound('happy');
       showView('assistant');
     };
-
-
     fab.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse' && dragPointerId === null) freeze();
     });
@@ -2392,6 +2518,11 @@
       renderLivePharmacyBar();
       renderPharmacies();
       renderHomePharmacies();
+      const n = nbSaved();
+      if (n) {
+        renderHomeWater($('home-water'), n);
+        renderWaterDetail($('water-detail'), n);
+      }
     };
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) {
@@ -2404,8 +2535,6 @@
     });
     setInterval(repaintTimeBased, 60000);
 
-    // Near-live Sheets sync: re-fetch every published tab without requiring a manual reload.
-    // The existing refresh lock prevents overlapping requests.
     setInterval(() => {
       if (!document.hidden && navigator.onLine !== false) refresh({ silent: true });
     }, 300000);
