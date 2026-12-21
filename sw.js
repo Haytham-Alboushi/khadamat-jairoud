@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_VERSION = 'jeroud-shell-v66';
+const CACHE_VERSION = 'jeroud-shell-v67';
 const SHELL = [
   './',
   './index.html',
