@@ -376,8 +376,15 @@
     return s && (!state.neighborhoods.length || state.neighborhoods.includes(s)) ? s : '';
   }
 
-  function openPicker(first) {
+   function openPicker(first) {
     if ($('nb-sheet') || !state.neighborhoods.length) return;
+    const normAr = (s) =>
+      norm(s)
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u065F]/g, '');
+
     const wrap = create('div', 'nb-sheet');
     wrap.id = 'nb-sheet';
     wrap.setAttribute('role', 'dialog');
@@ -390,8 +397,8 @@
     input.autocomplete = 'off';
     const list = create('div', 'nb-list');
     const paint = () => {
-      const q = norm(input.value);
-      const hits = state.neighborhoods.filter((n) => !q || norm(n).includes(q));
+      const q = normAr(input.value);
+      const hits = state.neighborhoods.filter((n) => !q || normAr(n).includes(q));
       list.replaceChildren();
       if (!hits.length) list.append(create('p', 'muted', 'لا يوجد حي بهذا الاسم.'));
       hits.forEach((n) => {
