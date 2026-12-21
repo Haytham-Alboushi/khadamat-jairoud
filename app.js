@@ -1810,6 +1810,49 @@
       }
     }
 
+    [input, homeInput].filter(Boolean).forEach((field) => {
+      field.addEventListener('focus', () => {
+        if (!sending) setAssistantVisualState('listening');
+      });
+      field.addEventListener('input', () => {
+        if (!sending) setAssistantVisualState(field.value.trim() ? 'listening' : 'idle');
+      });
+      field.addEventListener('blur', () => {
+        if (!sending) setAssistantVisualState('idle');
+      });
+    });
+
+    form?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = input.value;
+      input.value = '';
+      sendQuestion(value);
+    });
+    homeForm?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const value = homeInput.value;
+      homeInput.value = '';
+      sendQuestion(value);
+    });
+    homeOpenButton?.addEventListener('click', () => {
+      showView('assistant');
+      if (!activeConversation()) createConversation();
+      renderChat();
+      setAssistantVisualState('idle');
+    });
+    $('ai-new-chat')?.addEventListener('click', () => { createConversation(); closeHistory(); });
+    $('ai-history-toggle')?.addEventListener('click', openHistory);
+    $('ai-history-close')?.addEventListener('click', closeHistory);
+    document.querySelectorAll('[data-close-history]').forEach((button) => button.addEventListener('click', closeHistory));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeHistory(); });
+
+    if (conversations.length) {
+      const latest = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)[0];
+      activeConversationId = latest.id;
+    }
+    renderChat();
+    renderHistory();
+  }
 
   function storedSoundsEnabled() {
     try { return localStorage.getItem('jeroud-sound') !== 'off'; }
