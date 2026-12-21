@@ -21,16 +21,19 @@
     '#emergency-list .item-card'
   ].join(', ');
 
-  const NO_DATA_PATTERN = /(لا يوجد موعد|لا توجد مواعيد|لا تتوفر مواعيد|لم يُحدد موعد|لم يحدد موعد|لا توجد أرقام|لا توجد صيدليات)/i;
+  const NO_DATA_PATTERN = /(لا يوجد|لا توجد|لا تتوفر|لم يُحدد|لم يحدد|لم يتم تحديد|غير مسجل|غير مجدول)/i;
+  const TIME_PATTERN = /(\d{1,2}:\d{2}|صباحاً|صباحا|مساءً|مساء|ظهراً|ليلاً|منتصف الليل)/;
   const PHONE_PATTERN = /(الهاتف|هاتف|موبايل|09\d{7,}|011\d{6,})/i;
 
   function isCardEmpty(el) {
     if (!el || el.querySelector('.skeleton-loader, .empty-state')) return true;
     const txt = (el.innerText || '').trim();
-    if (!txt) return true;
-    if (NO_DATA_PATTERN.test(txt)) return true;
-    // إذا لم يحتوِ النص على أي رقم (ساعة أو تاريخ أو هاتف) فهو غالباً رسالة فارغة
-    if (!/\d/.test(txt)) return true;
+    if (!txt || NO_DATA_PATTERN.test(txt) || !/\d/.test(txt)) return true;
+
+    // التحقق الصارم لقسم المياه: يجب وجود وقت ضخ فعلي
+    const isWaterBox = Boolean(el.closest('#home-water, #water-detail') || el.id === 'home-water' || el.id === 'water-detail');
+    if (isWaterBox && !TIME_PATTERN.test(txt)) return true;
+
     return false;
   }
 
@@ -112,7 +115,6 @@
   function attachShareButtons() {
     document.querySelectorAll(CARD_SELECTORS).forEach(addBtnToElement);
 
-    // دعم عرض موعد المياه المباشر في الرئيسية أو صفحة المياه إذا لم يكن داخل بطاقة فرعية
     ['home-water', 'water-detail'].forEach((id) => {
       const box = document.getElementById(id);
       if (box && !box.querySelector('.item-card, article, .water-card')) {
