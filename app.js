@@ -1401,21 +1401,38 @@
       })
       .catch(() => {});
 
-    $('update-button')?.addEventListener('click', async () => {
+       $('update-button')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'جارٍ التحديث...';
+
+      const reloadNow = async () => {
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+        } catch {}
+        try {
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((reg) => reg.unregister()));
+          }
+        } catch {}
+        window.location.reload();
+      };
+
       const waiting = state.swRegistration?.waiting;
       if (waiting) {
         waiting.postMessage({ type: 'SKIP_WAITING' });
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {
-          once: true
-        });
+        navigator.serviceWorker.addEventListener('controllerchange', reloadNow, { once: true });
+        setTimeout(reloadNow, 1000);
       } else {
-        try {
-          await state.swRegistration?.update();
-        } catch {}
-        location.reload();
+        await reloadNow();
       }
     });
   }
+
   /* 10. المساعد الذكي وسجل المحادثات (AI Assistant & Chat History) */
   function buildAIContext() {
     const lines = [];
