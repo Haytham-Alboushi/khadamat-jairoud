@@ -1358,9 +1358,7 @@ button, a {
 .compact-info .water-date {
   margin: 4px 0 0;
 }
-.compact-info .share-link {
-  margin-top: 16px;
-}
+
 .panel {
   background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(14px);
