@@ -1,7 +1,6 @@
 (() => {
   'use strict';
   /* 1. الثوابت والحالة العامة (Constants & State) */
-  const SITE_URL = 'https://haytham-alboushi.' + 'github.io/khadamat-jairoud/';
   const ALERTS_TAB = 'تنبيهات';
   const SHIFT_LABELS = { morning: 'مناوبة صباحية', evening: 'مناوبة مسائية', night: 'مناوبة ليلية' };
   const CFG = window.APP_CONFIG;
