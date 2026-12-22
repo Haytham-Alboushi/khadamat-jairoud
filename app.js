@@ -549,11 +549,7 @@
         create('div', 'big-time', rangeText),
         create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
       );
-      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      const waParams = new URLSearchParams({ text: `موعد المياه في حي ${target}: ${fmtRelative(myUpcoming.startEpoch)}، ${rangeText}. خدمات جيرود\n${SITE_URL}` });
-      share.href = 'https://wa.me?' + waParams.toString();
-      share.target = '_blank'; share.rel = 'noopener noreferrer';
-      box.append(share);
+   
     } else {
       box.append(create('p', 'muted water-not-turn', 'دور المياه ليس لحيك حالياً'));
     }
