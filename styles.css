@@ -2752,7 +2752,7 @@ body.assistant-mode .assistant-composer {
 }
 #pharmacies-view .item-card h4,
 #home-pharmacies .item-card h4 {
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px 12px;
   margin-bottom: 10px;
   font-size: calc(22px * var(--fs-scale));
