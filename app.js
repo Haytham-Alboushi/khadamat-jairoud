@@ -2051,16 +2051,14 @@
     } catch {}
   }
 
-  function moveSound() {
+    function moveSound() {
     if (!audioCtx || audioCtx.state !== 'running' || !soundAllowed()) return;
     if (state.activeView === 'assistant' || Date.now() - lastMoveSound < 45000) return;
     lastMoveSound = Date.now();
     try {
-      // همسة حركة انسيابية ناعمة جداً (تردد منخفض ومستوى صوت همسي)
-      tone(330, 440, 0.14, 0.008);
+      tone(330, 440, 0.14, 0.045);
     } catch {}
   }
-
 
   function setupSounds() {
     document.addEventListener('pointerdown', resumeAudioFromGesture, { passive: true });
