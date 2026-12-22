@@ -172,21 +172,32 @@
     ].join('\n');
   }
 
-  function isCardEmpty(el) {
+   function isCardEmpty(el) {
     if (!el || el.querySelector('.skeleton-loader, .empty-state')) return true;
     let txt = (el.innerText || '').trim();
-    // غياب الهاتف أو العنوان أو الحي لا يعني أن بطاقة الصيدلية فارغة
+
+    // 1. بطاقات الصيدليات: غياب الهاتف أو العنوان أو الحي لا يعني أن البطاقة فارغة
     if (el.closest(PHARMACY_BOXES)) {
       txt = extractLines(el)
         .filter((l) => !(/(هاتف|موبايل|العنوان|الحي)/.test(l) && NO_DATA_PATTERN.test(l)))
         .join('\n');
       txt = toLatinDigits(txt);
     }
+
+    // 2. بطاقة المياه في الصفحة الرئيسية فقط (#home-water):
+    // إذا كان هناك ضخ نشط أو دور قادم في المدينة، لا نعتبر البطاقة فارغة بسبب عبارة "ليس لحيك حالياً"
+    const isHomeWater = el.id === 'home-water' || Boolean(el.closest('#home-water'));
+    if (isHomeWater) {
+      txt = extractLines(el)
+        .filter((l) => !/ليس لحيك/.test(l))
+        .join('\n');
+    }
+
     if (!txt || NO_DATA_PATTERN.test(txt) || !/\d/.test(txt)) return true;
 
-    // التحقق الصارم لقسم المياه: يجب وجود وقت ضخ فعلي
-    const isWaterBox = Boolean(el.closest('#home-water, #water-detail') || el.id === 'home-water' || el.id === 'water-detail');
-    if (isWaterBox && !TIME_PATTERN.test(txt)) return true;
+    // 3. التحقق الصارم لكل أقسام المياه (الرئيسية والتفصيلية): يجب وجود وقت ضخ فعلي
+    const isAnyWater = isHomeWater || el.id === 'water-detail' || Boolean(el.closest('#water-detail'));
+    if (isAnyWater && !TIME_PATTERN.test(txt)) return true;
 
     return false;
   }
@@ -204,7 +215,22 @@
 
     clone.querySelectorAll('.item-actions, .wa-share-btn, button, a, .badge').forEach((el) => el.remove());
 
-    const lines = extractLines(clone);
+    let lines = extractLines(clone);
+
+    const isHomeWater = card.id === 'home-water' || Boolean(card.closest('#home-water'));
+    const isWater = isHomeWater || card.id === 'water-detail' || Boolean(card.closest('#water-detail'));
+
+    if (isHomeWater) {
+      // استبعاد عبارة "ليس لحيك حالياً" والاحتفاظ بمعلومة الضخ الفعلية
+      lines = lines.filter((l) => !/ليس لحيك/.test(l));
+
+      // إذا كان الضخ في حي المستخدم نفسه، نذكر اسم حيه في الرسالة بوضوح
+      const isMyTurn = lines.some((l) => /في حيك/.test(l));
+      const myNb = document.getElementById('home-nb-name')?.textContent?.trim();
+      if (isMyTurn && myNb && !/لم يُحدَّد/.test(myNb)) {
+        lines.unshift(`🏘️ الحي: ${myNb}`);
+      }
+    }
 
     if (!lines.length) return '';
 
@@ -212,7 +238,8 @@
       lines.push(`الهاتف: ${emergencyPhone}`);
     }
 
-    return wrapMessage('📌 *خدمات جيرود*', lines);
+    const header = isWater ? '💧 *مواعيد المياه - خدمات جيرود*' : '📌 *خدمات جيرود*';
+    return wrapMessage(header, lines);
   }
 
   function openWhatsApp(message) {
