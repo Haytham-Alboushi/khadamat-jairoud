@@ -3029,3 +3029,49 @@ body.assistant-mode .assistant-composer {
   font-size: calc(15px * var(--fs-scale));
   font-weight: 650;
 }
+/* =========================================================
+   14. توقيع المطور بنمط Apple Colophon
+   ========================================================= */
+.apple-colophon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 28px auto calc(var(--nav-height) + env(safe-area-inset-bottom) + 18px);
+  padding: 18px 16px 6px;
+  text-align: center;
+  user-select: none;
+  opacity: 0.78;
+  transition: opacity 0.25s ease;
+}
+
+.apple-colophon:hover {
+  opacity: 1;
+}
+
+.colophon-line {
+  width: 36px;
+  height: 1.5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  margin-bottom: 10px;
+}
+
+.colophon-role {
+  font-size: calc(11.5px * var(--fs-scale));
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+
+.colophon-name {
+  font-size: calc(13.5px * var(--fs-scale));
+  font-weight: 750;
+  letter-spacing: -0.1px;
+  color: var(--text);
+}
+
+body.assistant-mode .apple-colophon {
+  display: none;
+}
