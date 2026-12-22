@@ -1952,26 +1952,31 @@
       tone(880, 620, 0.06, 0.035);
     } catch {}
   }
-
   function playMobileWav(notes) {
     try {
       const sampleRate = 22050;
       const samples = [];
-      notes.forEach(([f1, f2, dur, roboMod = 55]) => {
+      notes.forEach(([f1, f2, dur, vol = 0.25, pause = 0.015]) => {
         const len = Math.floor(sampleRate * dur);
         let phase = 0;
         for (let i = 0; i < len; i++) {
           const p = i / len;
-          const t = i / sampleRate;
-          const baseFreq = f1 + (f2 - f1) * p;
-          const vibrato = Math.sin(2 * Math.PI * roboMod * t) * (baseFreq * 0.14);
-          phase += (2 * Math.PI * (baseFreq + vibrato)) / sampleRate;
+          // انتقال تردد انسيابي ناعم بدون أي اهتزاز صناعي
+          const ease = 1 - Math.pow(1 - p, 2);
+          const freq = f1 + (f2 - f1) * ease;
+          phase += (2 * Math.PI * freq) / sampleRate;
 
-          const env = Math.sin(Math.PI * p);
-          const rawWave = Math.sin(phase) * 0.65 + Math.sin(phase * 2) * 0.25;
-          const val = rawWave * env * 0.75;
+          // غلاف صوتي زجاجي: بداية فورية ناعمة وتلاشي تدريجي طبيعي
+          const attack = Math.min(1, p * 25);
+          const decay = Math.pow(1 - p, 1.8);
+          const env = attack * decay;
+
+          // موجة جيبية نقية دافئة (Pure Sine)
+          const val = Math.sin(phase) * env * vol;
           samples.push(Math.max(-1, Math.min(1, val)));
         }
+        const pauseLen = Math.floor(sampleRate * pause);
+        for (let j = 0; j < pauseLen; j++) samples.push(0);
       });
 
       const buffer = new ArrayBuffer(44 + samples.length * 2);
@@ -2002,18 +2007,27 @@
 
   function assistantSound(kind) {
     if (!storedSoundsEnabled()) return;
+    // الصيغة: [تردد البداية، تردد النهاية، المدة بالثانية، مستوى الصوت، وقفة الصمت]
     const sounds = {
-      happy:     [[720, 1180, 0.06, 65], [960, 1520, 0.09, 75]],
-      thinking:  [[380, 350, 0.11, 35], [390, 740, 0.20, 50]],
-      writing:   [[920, 1240, 0.035, 85]],
-      complete:  [[640, 940, 0.07, 55], [880, 1280, 0.08, 65], [1120, 1680, 0.14, 75]],
-      error:     [[460, 310, 0.15, 28], [300, 175, 0.22, 22]],
-      dragStart: [[520, 1380, 0.10, 70]],
-      dragEnd:   [[980, 560, 0.09, 45]]
+      // لمسة فتح ناعمة (نغمتان هادئتان متصاعدتان)
+      happy:     [[587, 659, 0.06, 0.22, 0.01], [880, 987, 0.09, 0.20, 0]],
+      // نبضة انتظار خفيفة جداً تشبه قطرة ماء
+      thinking:  [[523, 622, 0.08, 0.18, 0]],
+      // همسة كتابة شبه غير مسموعة (نقرة زجاجية دقيقة)
+      writing:   [[980, 1046, 0.02, 0.10, 0]],
+      // نغمة اكتمال راقية ومتناغمة (Major Chord)
+      complete:  [[523, 523, 0.06, 0.18, 0.01], [659, 659, 0.06, 0.18, 0.01], [784, 1046, 0.13, 0.22, 0]],
+      // تنبيه خطأ هادئ وغير مزعج (نغمة دافئة منخفضة)
+      error:     [[392, 349, 0.10, 0.22, 0.015], [329, 293, 0.14, 0.20, 0]],
+      // التقاط خفيف (Pop ناعم)
+      dragStart: [[480, 680, 0.045, 0.18, 0]],
+      // إفلات ناعم (Tap هادئ)
+      dragEnd:   [[620, 440, 0.045, 0.16, 0]]
     };
     if (sounds[kind]) playMobileWav(sounds[kind]);
   }
 
+ 
   function setAssistantVisualState(status, resetAfter = 0) {
     clearTimeout(assistantStatusTimer);
     const labels = {
