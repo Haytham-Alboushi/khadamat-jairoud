@@ -1334,7 +1334,7 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', color);
     const appleStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-    if (appleStatus) appleStatus.setAttribute('content', 'black-translucent');
+       if (appleStatus) appleStatus.setAttribute('content', resolved === 'dark' ? 'black-translucent' : 'default');
     const toggle = $('header-theme-toggle');
     if (toggle) {
       toggle.innerHTML = resolved === 'dark'
