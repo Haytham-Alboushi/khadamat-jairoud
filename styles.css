@@ -2692,39 +2692,6 @@ body.assistant-mode .assistant-composer {
   display: none;
 }
 
-/* إبقاء وظيفة مشاركة واتساب مع تحويل الزر/الرابط إلى عنصر أيقوني صغير دون نص مرئي مكرر. */
-.share-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  width: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 !important;
-  overflow: hidden;
-  font-size: 0 !important;
-  line-height: 1;
-  white-space: nowrap;
-  vertical-align: middle;
-}
-.share-link::before {
-  content: "↗";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  font-family: Arial, sans-serif;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1;
-}
-.share-link:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
-  outline-offset: 3px;
-}
-
 /* تمييز بطاقات المياه في الصفحة الرئيسية والتفاصيل مع الحفاظ على وضوح المحتوى في الثيمين. */
 #home-water-panel .my-water-box,
 #water-view .water-my-card {
