@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خدمات جيرود - قريباً الإطلاق</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #009982 0%, #005849 100%);
+            color: #ffffff;
+            padding: 20px;
+            text-align: center;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 24px;
+            padding: 40px 28px;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+        }
+        .logo-box {
+            width: 84px;
+            height: 84px;
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+        }
+        .logo-box svg {
+            width: 52px;
+            height: 52px;
+            fill: #ffffff;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            letter-spacing: 0.5px;
+        }
+        h1 {
+            font-size: 1.9rem;
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+        p {
+            font-size: 1.08rem;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.92);
+            margin-bottom: 28px;
+        }
+        .loader {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .loader-bar {
+            width: 75%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 10px;
+            animation: pulse 2s infinite ease-in-out;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo-box">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <path d="M40 20 L15 40 H22 V75 H52 V48 L45 42 L56 33 Z" rx="4"/>
+                <path d="M68 35 L46 53 H52 V75 H84 V53 H90 Z" rx="4"/>
+            </svg>
+        </div>
+        <div class="badge">قريباً الإطلاق</div>
+        <h1>خدمات جيرود</h1>
+        <p>الموقع قيد الصيانة والتجهيز حالياً. نعمل على وضع اللمسات الأخيرة لنكون معكم قريباً بأفضل تجربة.</p>
+        <div class="loader">
+            <div class="loader-bar"></div>
+        </div>
+    </div>
+</body>
+</html>
