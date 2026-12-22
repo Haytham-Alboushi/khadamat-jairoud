@@ -1882,7 +1882,8 @@
     renderChat();
     renderHistory();
   }
-  let audioCtx = null;
+   let audioCtx = null;
+  const activeOscillators = new Set();
   let lastMoveSound = 0;
   let soundPreference = 'on';
   let assistantStatusTimer = 0;
