@@ -1941,17 +1941,7 @@
       }
     } catch {}
   }
-
-  function clickSound() {
-    if (!soundAllowed()) return;
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioCtx = audioCtx || new Ctx();
-      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
-      tone(880, 620, 0.06, 0.035);
-    } catch {}
-  }
+  
   function playMobileWav(notes) {
     try {
       const sampleRate = 22050;
@@ -2048,12 +2038,28 @@
     }
   }
 
+   function clickSound() {
+    if (!soundAllowed()) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      // نقرة زجاجية فائقة النعومة والهدوء
+      tone(760, 520, 0.045, 0.02);
+    } catch {}
+  }
+
   function moveSound() {
     if (!audioCtx || audioCtx.state !== 'running' || !soundAllowed()) return;
-    if (state.activeView === 'assistant' || Date.now() - lastMoveSound < 30000) return;
+    if (state.activeView === 'assistant' || Date.now() - lastMoveSound < 45000) return;
     lastMoveSound = Date.now();
-    try { tone(420, 640, 0.18, 0.018); } catch {}
+    try {
+      // همسة حركة انسيابية ناعمة جداً (تردد منخفض ومستوى صوت همسي)
+      tone(330, 440, 0.14, 0.008);
+    } catch {}
   }
+
 
   function setupSounds() {
     document.addEventListener('pointerdown', resumeAudioFromGesture, { passive: true });
