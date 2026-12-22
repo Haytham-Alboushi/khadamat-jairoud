@@ -1126,13 +1126,17 @@ button, a {
 }
 .item-card h4 {
   margin: 0 0 6px;
+  width: 100%;
   font-size: calc(22px * var(--fs-scale));
   font-weight: 700;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
+  text-align: right;
   gap: 10px;
   flex-wrap: wrap;
 }
+
 .call-button {
   flex: 1 1 100%;
   width: 100%;
