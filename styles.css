@@ -2888,3 +2888,68 @@ body.assistant-mode .assistant-composer {
     font-size: calc(17px * var(--fs-scale));
   }
 }
+/* =========================================================
+   شاشة الترحيب المتحركة (Animated Splash Screen)
+   ========================================================= */
+#app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.4s;
+}
+
+#app-splash.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: splashPopIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.splash-inner img {
+  border-radius: 22px;
+  box-shadow: 0 14px 34px rgba(14, 107, 71, 0.18);
+}
+
+.splash-inner strong {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.splash-inner span {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@keyframes splashPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-inner {
+    animation: none;
+  }
+  #app-splash {
+    transition: none;
+  }
+}
