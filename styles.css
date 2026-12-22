@@ -2715,10 +2715,6 @@ body.assistant-mode .assistant-composer {
   width: 100%;
   min-height: 48px;
 }
-#home-water-panel .share-link,
-#water-view .share-link {
-  margin-top: 12px;
-}
 @media (max-width: 480px) {
   #home-water-panel .panel-heading,
   #water-view .panel-heading {
