@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Squircle / Superellipse App Icon Clip Path -->
+    <clipPath id="squircle-clip">
+      <path d="M 512,0
+               C 748,0 842,0 921,79
+               C 1000,158 1000,252 1000,512
+               C 1000,772 1000,866 921,945
+               C 842,1024 748,1024 512,1024
+               C 276,1024 182,1024 103,945
+               C 24,866 24,772 24,512
+               C 24,252 24,158 103,79
+               C 182,0 276,0 512,0 Z"
+            transform="translate(-12, 0) scale(1.024, 1)"/>
+    </clipPath>
+
+    <!-- Base Deep Emerald Background Gradient -->
+    <linearGradient id="bg-base-grad" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#056A36"/>
+      <stop offset="35%" stop-color="#024D26"/>
+      <stop offset="70%" stop-color="#01381B"/>
+      <stop offset="100%" stop-color="#002410"/>
+    </linearGradient>
+
+    <!-- Top-Left Bright Emerald Wave Gradient -->
+    <linearGradient id="top-wave-grad" x1="10%" y1="0%" x2="82%" y2="55%">
+      <stop offset="0%" stop-color="#068B47"/>
+      <stop offset="45%" stop-color="#047239"/>
+      <stop offset="85%" stop-color="#02562A"/>
+      <stop offset="100%" stop-color="#014120"/>
+    </linearGradient>
+
+    <!-- Upper-Right Diagonal Fold Overlay -->
+    <linearGradient id="top-right-fold-grad" x1="65%" y1="0%" x2="100%" y2="48%">
+      <stop offset="0%" stop-color="#013D1E"/>
+      <stop offset="60%" stop-color="#013118"/>
+      <stop offset="100%" stop-color="#002310"/>
+    </linearGradient>
+
+    <!-- Center-Right Luminous Green Sweep -->
+    <linearGradient id="mid-sweep-grad" x1="25%" y1="20%" x2="95%" y2="75%">
+      <stop offset="0%" stop-color="#013319"/>
+      <stop offset="45%" stop-color="#035E2F"/>
+      <stop offset="82%" stop-color="#05773C"/>
+      <stop offset="100%" stop-color="#03542A"/>
+    </linearGradient>
+
+    <!-- Bottom-Right Deep Shadow Fold -->
+    <linearGradient id="bottom-fold-grad" x1="30%" y1="100%" x2="95%" y2="45%">
+      <stop offset="0%" stop-color="#01351A"/>
+      <stop offset="50%" stop-color="#012913"/>
+      <stop offset="100%" stop-color="#001D0D"/>
+    </linearGradient>
+
+    <!-- Subtle Rim Highlight along Wave Ridges -->
+    <linearGradient id="ridge-highlight-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#10A858" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#14B862" stop-opacity="0.45"/>
+      <stop offset="80%" stop-color="#0D964E" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#066B36" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Ambient Radial Glow Behind Center Star -->
+    <radialGradient id="center-glow" cx="50%" cy="48%" r="45%">
+      <stop offset="0%" stop-color="#087E41" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#01381B" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Star Surface 3D Shading Gradient -->
+    <linearGradient id="star-fill-grad" x1="35%" y1="15%" x2="65%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F7F8FA"/>
+      <stop offset="82%" stop-color="#ECEEF1"/>
+      <stop offset="100%" stop-color="#DFE2E7"/>
+    </linearGradient>
+
+    <!-- Star Inner Edge Bevel Highlight -->
+    <linearGradient id="star-rim-grad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#B8C0CC" stop-opacity="0.4"/>
+    </linearGradient>
+
+    <!-- Soft Drop Shadow for Elevated Star -->
+    <filter id="star-drop-shadow" x="-25%" y="-25%" width="150%" height="155%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#001409" flood-opacity="0.58"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#001A0C" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Main Icon Container Clipped to Exact Squircle -->
+  <g id="app-icon-container" clip-path="url(#squircle-clip)">
+    
+    <!-- Layer 1: Base Emerald Gradient -->
+    <rect id="background-base" x="0" y="0" width="1024" height="1024" fill="url(#bg-base-grad)"/>
+
+    <!-- Layer 2: Luminous Mid-Right Curved Wave Field -->
+    <path id="mid-wave-field"
+          d="M 0,430
+             C 110,275 335,230 575,140
+             C 710,90 805,35 845,0
+             L 1024,0
+             L 1024,520
+             C 955,615 805,675 615,765
+             C 440,848 310,945 240,1024
+             L 0,1024 Z"
+          fill="url(#mid-sweep-grad)"/>
+
+    <!-- Layer 3: Upper-Right Darker Fold -->
+    <path id="upper-right-fold"
+          d="M 812,0
+             C 785,48 730,102 655,148
+             C 795,215 925,310 1024,435
+             L 1024,0 Z"
+          fill="url(#top-right-fold-grad)"
+          opacity="0.88"/>
+
+    <!-- Layer 4: Top-Left Bright Emerald Ribbon -->
+    <path id="top-left-wave"
+          d="M 0,0
+             L 815,0
+             C 765,58 670,118 525,172
+             C 320,248 125,295 0,468 Z"
+          fill="url(#top-wave-grad)"/>
+
+    <!-- Subtle Specular Ridge along Upper Wave Edge -->
+    <path id="top-wave-ridge"
+          d="M 0,468
+             C 125,295 320,248 525,172
+             C 670,118 765,58 815,0"
+          fill="none"
+          stroke="url(#ridge-highlight-grad)"
+          stroke-width="3.5"/>
+
+    <!-- Layer 5: Bottom-Right Deep Emerald Shadow Wave -->
+    <path id="bottom-right-wave"
+          d="M 1024,455
+             C 965,575 815,645 620,738
+             C 435,826 302,930 228,1024
+             L 1024,1024 Z"
+          fill="url(#bottom-fold-grad)"/>
+
+    <!-- Subtle Specular Ridge along Lower Wave Edge -->
+    <path id="bottom-wave-ridge"
+          d="M 228,1024
+             C 302,930 435,826 620,738
+             C 815,645 965,575 1024,455"
+          fill="none"
+          stroke="url(#ridge-highlight-grad)"
+          stroke-width="3"/>
+
+    <!-- Layer 6: Soft Center Ambient Glow -->
+    <circle id="ambient-center-glow" cx="512" cy="500" r="460" fill="url(#center-glow)"/>
+
+    <!-- Layer 7: White 4-Pointed Sparkle Star with Soft Elevation Shadow -->
+    <g id="center-sparkle-star" filter="url(#star-drop-shadow)">
+      <path d="M 505,235
+               C 509,227 515,227 519,235
+               C 554,322 574,394 595,416
+               C 617,438 692,462 798,498
+               C 807,501 807,508 798,511
+               C 692,547 617,571 595,593
+               C 574,615 554,692 519,788
+               C 515,796 509,796 505,788
+               C 470,692 450,615 429,593
+               C 407,571 332,547 226,511
+               C 217,508 217,501 226,498
+               C 332,462 407,438 429,416
+               C 450,394 470,322 505,235 Z"
+            fill="url(#star-fill-grad)"
+            stroke="url(#star-rim-grad)"
+            stroke-width="1.5"
+            stroke-linejoin="round"/>
+    </g>
+
+  </g>
+</svg>
