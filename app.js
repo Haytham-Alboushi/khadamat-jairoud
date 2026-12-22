@@ -577,11 +577,7 @@
         iconLabel('div', 'big-time is-live-text', 'live', `المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
         create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
       );
-      const share = create('a', 'small-link share-link', 'مشاركة واتساب');
-      const waParams = new URLSearchParams({ text: `المياه تضخ الآن في حي ${target} ومستمرة حتى الساعة ${endStr}. خدمات جيرود\n${SITE_URL}` });
-      share.href = 'https://wa.me?' + waParams.toString();
-      share.target = '_blank'; share.rel = 'noopener noreferrer';
-      myCard.append(share);
+    
     } else if (myUpcoming) {
       const rangeText = Number.isFinite(myUpcoming.endEpoch)
         ? `${fmtWaterSentence(myUpcoming.startEpoch)} (حتى الساعة ${humanClock(myUpcoming.endRaw, true)})`
