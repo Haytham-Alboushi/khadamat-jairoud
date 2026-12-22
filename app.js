@@ -1086,13 +1086,17 @@
     }
   }
 
-  function showView(name) {
+    function showView(name) {
     state.activeView = name;
     document.body.classList.toggle('assistant-mode', name === 'assistant');
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `${name}-view`));
     document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === name));
     window.scrollTo(0, 0);
+    if (name && name !== 'home') {
+      sendStats({ kind: 'view', section: name });
+    }
   }
+
 
   function showSubview(name) {
     state.activeSubview = name;
