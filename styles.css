@@ -2876,15 +2876,6 @@ body.assistant-mode .assistant-composer {
   outline: 3px solid var(--pharm);
   outline-offset: 3px;
 }
-#home-water-panel .share-link,
-#water-view .share-link,
-#pharmacies-view .share-link,
-#home-pharmacies .share-link {
-  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line));
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--primary) 9%, var(--surface));
-  color: var(--primary);
-}
 
 @media (max-width: 380px) {
   #pharmacies-view .item-card,
