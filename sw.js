@@ -1,14 +1,16 @@
 'use strict';
 
-const CACHE_VERSION = 'jeroud-shell-101';
+const CACHE_VERSION = 'jeroud-shell-102';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './data.js',
   './app.js',
+  './share.js',
   './manifest.webmanifest',
-  './icons/icon.svg',
+  './icons/favicon-32.png',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
