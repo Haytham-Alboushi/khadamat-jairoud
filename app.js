@@ -396,23 +396,26 @@
     input.setAttribute('aria-label', 'ابحث عن حيك');
     input.autocomplete = 'off';
     const list = create('div', 'nb-list');
-
+    document.body.classList.add('nb-modal-open');
     const syncSheetViewport = () => {
       const vv = window.visualViewport;
       if (vv) {
         const vh = Math.round(vv.height);
-        const kb = Math.max(0, Math.round(window.innerHeight - vh - vv.offsetTop));
+        const top = Math.round(vv.offsetTop);
+        const kb = Math.max(0, Math.round(window.innerHeight - vh - top));
         wrap.style.setProperty('--nb-vh', `${vh}px`);
-        wrap.style.setProperty('--nb-kb', `${kb}px`);
+        wrap.style.setProperty('--nb-top', `${top}px`);
         wrap.classList.toggle('kb-open', kb > 80);
       }
     };
 
     const closeSheet = () => {
+      document.body.classList.remove('nb-modal-open');
       window.visualViewport?.removeEventListener('resize', syncSheetViewport);
       window.visualViewport?.removeEventListener('scroll', syncSheetViewport);
       wrap.remove();
     };
+
 
     const paint = () => {
       const q = normAr(input.value);
