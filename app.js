@@ -2487,6 +2487,7 @@
     }
     requestAnimationFrame(() => fab.classList.add('is-ready'));
     schedule();
+        scheduleCallout(3000);
   }
 
   /* 12. نقطة الانطلاق (Initialization) */
