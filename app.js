@@ -1750,6 +1750,10 @@
       cursor.setAttribute('aria-hidden', 'true');
       bubble.setAttribute('aria-label', message);
       bubble.classList.add('is-streaming');
+      const row = bubble.closest('.ai-message-row');
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
 
       for (let index = 0; index < lines.length; index += 1) {
         if (!bubble.isConnected || state.activeView !== 'assistant' || document.hidden) {
@@ -1757,11 +1761,9 @@
           bubble.classList.remove('is-streaming');
           return;
         }
-        const shouldFollow = chatNearBottom();
         const line = create('span', 'ai-reveal-line', lines[index]);
         line.append(cursor);
         bubble.append(line);
-        scrollChat(shouldFollow);
         const delay = lines.length > 24 ? 65 : lines.length > 12 ? 78 : 96;
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
@@ -1770,7 +1772,8 @@
       cursor.remove();
       bubble.classList.remove('is-streaming');
       bubble.setAttribute('aria-label', message);
-      scrollChat();
+
+
     }
 
     function appendMessage(role, message, timestamp = Date.now(), options = {}) {
