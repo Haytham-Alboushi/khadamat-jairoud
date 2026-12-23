@@ -435,7 +435,20 @@
 
     input.addEventListener('input', paint);
     paint();
-    card.append(create('h2', '', first ? 'اختر حيك' : 'تغيير الحي'), input, list);
+       const head = create('div', 'nb-card-head');
+    head.append(create('h2', '', first ? 'اختر حيك' : 'تغيير الحي'));
+    if (first) {
+      const skipBtn = create('button', 'nb-skip-btn', 'تخطي');
+      skipBtn.type = 'button';
+      skipBtn.addEventListener('click', () => {
+        state.nbSkipped = true;
+        closeSheet();
+        document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
+      });
+      head.append(skipBtn);
+    }
+    card.append(head, input, list);
+
     if (!first) {
       const c = create('button', 'secondary-button', 'إلغاء');
       c.type = 'button';
