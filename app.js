@@ -2450,6 +2450,9 @@
     }, { passive: true });
 
     const onLayoutChange = () => {
+            if (document.activeElement && /^(input|select|textarea)$/i.test(document.activeElement.tagName)) {
+        hideCallout();
+      }
       const ae = document.activeElement;
       if (ae && /^(input|select|textarea)$/i.test(ae.tagName) && !userPinned) return;
       clearTimeout(resizeTimer);
