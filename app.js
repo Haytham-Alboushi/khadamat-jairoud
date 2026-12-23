@@ -2350,6 +2350,7 @@
     };
 
     const openAssistant = () => {
+            hideCallout({ stopFuture: true });
       setAssistantVisualState('complete', 1200);
       assistantSound('happy');
       showView('assistant');
