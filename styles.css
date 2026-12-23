@@ -2304,20 +2304,6 @@ body.assistant-mode .assistant-composer {
   flex-shrink: 0;
 }
 
-.ai-mark svg {
-  width: 28px;
-  height: 28px;
-}
-
-.ai-open-button svg,
-.assistant-back svg,
-.assistant-tool-button svg,
-.assistant-composer .primary-button svg {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-}
-
 .jyr_ui_modal_icon svg {
   width: 24px;
   height: 24px;
