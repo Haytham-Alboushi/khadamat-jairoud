@@ -375,7 +375,6 @@
     const s = localStorage.getItem('jeroud-neighborhood');
     return s && (!state.neighborhoods.length || state.neighborhoods.includes(s)) ? s : '';
   }
-
    function openPicker(first) {
     if ($('nb-sheet') || !state.neighborhoods.length) return;
     const normAr = (s) =>
@@ -396,6 +395,24 @@
     input.setAttribute('aria-label', 'ابحث عن حيك');
     input.autocomplete = 'off';
     const list = create('div', 'nb-list');
+
+    const syncSheetViewport = () => {
+      const vv = window.visualViewport;
+      if (vv) {
+        const vh = Math.round(vv.height);
+        const kb = Math.max(0, Math.round(window.innerHeight - vh - vv.offsetTop));
+        wrap.style.setProperty('--nb-vh', `${vh}px`);
+        wrap.style.setProperty('--nb-kb', `${kb}px`);
+        wrap.classList.toggle('kb-open', kb > 80);
+      }
+    };
+
+    const closeSheet = () => {
+      window.visualViewport?.removeEventListener('resize', syncSheetViewport);
+      window.visualViewport?.removeEventListener('scroll', syncSheetViewport);
+      wrap.remove();
+    };
+
     const paint = () => {
       const q = normAr(input.value);
       const hits = state.neighborhoods.filter((n) => !q || normAr(n).includes(q));
@@ -407,48 +424,33 @@
         b.addEventListener('click', () => {
           const firstTime = !localStorage.getItem('jeroud-neighborhood');
           localStorage.setItem('jeroud-neighborhood', n);
-          wrap.remove();
+          closeSheet();
           renderAll();
           if (firstTime) document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
         });
         list.append(b);
       });
     };
+
     input.addEventListener('input', paint);
     paint();
     card.append(create('h2', '', first ? 'اختر حيك' : 'تغيير الحي'), input, list);
-       const syncSheetViewport = () => {
-      const vv = window.visualViewport;
-      if (vv) {
-        wrap.style.setProperty('--nb-vh', `${Math.round(vv.height)}px`);
-        wrap.style.top = `${Math.round(vv.offsetTop)}px`;
-      }
-    };
-    const closeSheet = () => {
-      window.visualViewport?.removeEventListener('resize', syncSheetViewport);
-      window.visualViewport?.removeEventListener('scroll', syncSheetViewport);
-      wrap.remove();
-    };
-    window.visualViewport?.addEventListener('resize', syncSheetViewport);
-    window.visualViewport?.addEventListener('scroll', syncSheetViewport);
-
-    list.querySelectorAll('.nb-item').forEach((btn) => {
-      btn.addEventListener('click', closeSheet, { capture: true });
-    });
-
     if (!first) {
       const c = create('button', 'secondary-button', 'إلغاء');
       c.type = 'button';
       c.addEventListener('click', closeSheet);
       card.append(c);
     }
+
+    window.visualViewport?.addEventListener('resize', syncSheetViewport);
+    window.visualViewport?.addEventListener('scroll', syncSheetViewport);
     wrap.append(card);
     document.body.append(wrap);
     syncSheetViewport();
     input.focus();
   }
 
-
+  
   function create(tag, cls, content) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
