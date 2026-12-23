@@ -1750,15 +1750,19 @@
       bubble.setAttribute('aria-label', message);
       bubble.classList.add('is-streaming');
 
-      const row = bubble.closest('.ai-message-row');
+           const row = bubble.closest('.ai-message-row');
       const userRow = row?.previousElementSibling;
       const anchor = userRow || row;
       if (anchor && chat) {
+        const chatRect = chat.getBoundingClientRect();
+        const anchorRect = anchor.getBoundingClientRect();
+        const targetTop = chat.scrollTop + (anchorRect.top - chatRect.top) - 12;
         chat.scrollTo({
-          top: Math.max(0, anchor.offsetTop - chat.offsetTop - 10),
+          top: Math.max(0, targetTop),
           behavior: 'smooth'
         });
       }
+
 
       for (let index = 0; index < lines.length; index += 1) {
         if (!bubble.isConnected || state.activeView !== 'assistant' || document.hidden) {
