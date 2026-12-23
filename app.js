@@ -1498,21 +1498,26 @@
     const lines = [];
     const nl = nbSaved() || 'غير محدد';
     lines.push(`الحي المختار للمستخدم: ${nl}`);
-
-    lines.push('\n[حالة المياه في جيرود]:');
+    lines.push('\n[حالة المياه ذات الصلة]:');
     const { active, upcoming } = getWaterSlots();
-    if (!active.length && !upcoming.length) {
-      lines.push('- لا توجد مواعيد مياه مسجلة حالياً.');
+    const myNb = nbSaved();
+    const relevantUpcoming = myNb
+      ? upcoming.filter((s) => s.nb === myNb)
+      : upcoming.slice(0, 2);
+
+    if (!active.length && !relevantUpcoming.length) {
+      lines.push(`- لا يوجد موعد مسجل حالياً لحي المستخدم (${nl}).`);
     } else {
       active.forEach((s) => {
         const endStr = Number.isFinite(s.endEpoch) ? ` حتى الساعة ${humanClock(s.endRaw, true)}` : '';
-        lines.push(`- [تضخ الآن] حي ${s.nb}: بدأت ${fmtWaterSentence(s.startEpoch)}${endStr}`);
+        lines.push(`- [تضخ الآن في جيرود] حي ${s.nb}: بدأت ${fmtWaterSentence(s.startEpoch)}${endStr}`);
       });
-      upcoming.forEach((s) => {
+      relevantUpcoming.forEach((s) => {
         const endStr = Number.isFinite(s.endEpoch) ? ` (تنتهي ${humanClock(s.endRaw, true)})` : '';
-        lines.push(`- [قادم] حي ${s.nb}: ${fmtWaterSentence(s.startEpoch)} (${fmtRelative(s.startEpoch)})${endStr}`);
+        lines.push(`- [موعد حي المستخدم القادم] حي ${s.nb}: ${fmtWaterSentence(s.startEpoch)} (${fmtRelative(s.startEpoch)})${endStr}`);
       });
     }
+
 
     lines.push('\n[الصيدليات المناوبة اليوم وغداً]:');
     const pharm = pharmacySchedule();
