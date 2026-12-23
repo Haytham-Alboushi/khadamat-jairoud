@@ -1890,18 +1890,6 @@
       input.value = '';
       sendQuestion(value);
     });
-    homeForm?.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const value = homeInput.value;
-      homeInput.value = '';
-      sendQuestion(value);
-    });
-    homeOpenButton?.addEventListener('click', () => {
-      showView('assistant');
-      if (!activeConversation()) createConversation();
-      renderChat();
-      setAssistantVisualState('idle');
-    });
     $('ai-new-chat')?.addEventListener('click', () => { createConversation(); closeHistory(); });
     $('ai-history-toggle')?.addEventListener('click', openHistory);
     $('ai-history-close')?.addEventListener('click', closeHistory);
