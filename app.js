@@ -681,13 +681,20 @@
     searchInput.value = state.waterSearch || '';
     const otherList = create('div', 'list');
 
+       const normAr = (s) =>
+      norm(s)
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u065F]/g, '');
+
     const paintOthers = () => {
-      const q = norm(searchInput.value);
+      const q = normAr(searchInput.value);
       const allNbs = new Set(state.neighborhoods);
       upcoming.forEach((s) => allNbs.add(s.nb));
       active.forEach((s) => allNbs.add(s.nb));
       const items = Array.from(allNbs)
-        .filter((nb) => nb !== target && (!q || norm(nb).includes(q)))
+        .filter((nb) => nb !== target && (!q || normAr(nb).includes(q)))
         .map((nb) => {
           const act = active.find((s) => s.nb === nb);
           const upc = upcoming.find((s) => s.nb === nb);
@@ -695,7 +702,8 @@
           const sortTime = act ? act.startEpoch : upc ? upc.startEpoch : Infinity;
           return { nb, act, upc, rank, sortTime };
         })
-        .sort((a, b) => a.rank - b.rank || a.sortTime - b.sortTime || a.nb.localeCompare(b.nb, 'ar'));
+        .sort((a, b) => a.rank - b.rank || a.sortTime - b.sortTime || normAr(a.nb).localeCompare(normAr(b.nb), 'ar'));
+
 
       otherList.replaceChildren();
       if (!items.length) {
