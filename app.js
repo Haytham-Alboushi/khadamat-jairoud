@@ -1522,9 +1522,6 @@
     const input = $('ai-input');
     const submit = $('ai-submit');
     const chat = $('ai-chat-area');
-    const homeForm = $('ai-home-form');
-    const homeInput = $('ai-home-input');
-    const homeOpenButton = $('ai-open-button');
     const STORE_KEY = 'jeroud-ai-conversations-v1';
     const RATE_KEY = 'jeroud-ai-send-timestamps-v1';
     const BLOCK_KEY = 'jeroud-ai-send-block-until-v1';
