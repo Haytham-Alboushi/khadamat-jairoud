@@ -2945,7 +2945,8 @@ body.assistant-mode .apple-colophon {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  max-width: 175px;
+   width: max-content;
+  max-width: 220px;
   white-space: normal;
   text-align: center;
   padding: 8px 14px;
