@@ -658,7 +658,7 @@
 
     if (active.length) {
       const liveSec = create('div', 'water-detail-section');
-      liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'الضخ النشط في جيرود الآن'));
+           liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'المياه تصل الآن إلى'));
       const liveList = create('div', 'list');
       active.forEach((s) => {
         const card = create('article', 'item-card water-live-card');
