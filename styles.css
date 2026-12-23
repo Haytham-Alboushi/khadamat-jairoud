@@ -1449,9 +1449,32 @@ button, a {
 .subview > h3 {
   font-size: calc(17px * var(--fs-scale));
 }
+.nb-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 .nb-card h2 {
   margin: 0;
   font-size: calc(19px * var(--fs-scale));
+}
+.nb-skip-btn {
+  min-height: 44px;
+  min-width: 96px;
+  padding: 6px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--muted) 10%, var(--surface));
+  color: var(--muted);
+  font-size: calc(15px * var(--fs-scale));
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.nb-skip-btn:active {
+  transform: scale(0.96);
 }
 .nb-item {
   min-height: 56px;
