@@ -2142,11 +2142,19 @@
       fab.dataset.calloutDir = centerX > vw / 2 ? 'left' : 'right';
     };
 
-    const hideCallout = ({ stopFuture = false } = {}) => {
-      clearTimeout(calloutShowTimer);
+     const hideCallout = ({ stopFuture = false, reschedule = false } = {}) => {
+      const wasVisible = fab.classList.contains('has-callout');
       clearTimeout(calloutHideTimer);
       fab.classList.remove('has-callout');
-      if (stopFuture) assistantOpenedInSession = true;
+      if (stopFuture) {
+        clearTimeout(calloutShowTimer);
+        assistantOpenedInSession = true;
+        return;
+      }
+      if (wasVisible || reschedule) {
+        clearTimeout(calloutShowTimer);
+        scheduleCallout(20000);
+      }
     };
 
     const scheduleCallout = (delayMs) => {
