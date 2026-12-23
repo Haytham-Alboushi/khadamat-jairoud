@@ -2381,6 +2381,7 @@
       const dy = e.clientY - dragOrigin.pointerY;
       if (!dragMoved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
       if (!dragMoved) assistantSound('dragStart');
+            hideCallout();
       dragMoved = true;
       e.preventDefault();
       fab.classList.add('is-dragging');
