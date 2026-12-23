@@ -417,16 +417,37 @@
     input.addEventListener('input', paint);
     paint();
     card.append(create('h2', '', first ? 'اختر حيك' : 'تغيير الحي'), input, list);
+       const syncSheetViewport = () => {
+      const vv = window.visualViewport;
+      if (vv) {
+        wrap.style.setProperty('--nb-vh', `${Math.round(vv.height)}px`);
+        wrap.style.top = `${Math.round(vv.offsetTop)}px`;
+      }
+    };
+    const closeSheet = () => {
+      window.visualViewport?.removeEventListener('resize', syncSheetViewport);
+      window.visualViewport?.removeEventListener('scroll', syncSheetViewport);
+      wrap.remove();
+    };
+    window.visualViewport?.addEventListener('resize', syncSheetViewport);
+    window.visualViewport?.addEventListener('scroll', syncSheetViewport);
+
+    list.querySelectorAll('.nb-item').forEach((btn) => {
+      btn.addEventListener('click', closeSheet, { capture: true });
+    });
+
     if (!first) {
       const c = create('button', 'secondary-button', 'إلغاء');
       c.type = 'button';
-      c.addEventListener('click', () => wrap.remove());
+      c.addEventListener('click', closeSheet);
       card.append(c);
     }
     wrap.append(card);
     document.body.append(wrap);
+    syncSheetViewport();
     input.focus();
   }
+
 
   function create(tag, cls, content) {
     const el = document.createElement(tag);
