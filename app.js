@@ -1916,8 +1916,9 @@
       } finally {
         clearTimeout(timer);
         $('ai-thinking')?.remove();
-        sending = false;
+              sending = false;
         if (submit) submit.disabled = false;
+        form?.classList.remove('is-busy');
       }
     }
 
