@@ -1857,12 +1857,32 @@
 
       try {
         const conversation = activeConversation();
-          const sysRule = [
-      'أنت المساعد الذكي لتطبيق "خدمات جيرود" من تطوير وبرمجة هيثم البوشي.',
-      '1. في أسئلة خدمات جيرود (المياه، الصيدليات، الأرقام، التنبيهات): كن صارماً ومختصراً (سطرين إلى 3 أسطر) وأجب عن العنصر المسؤول عنه فقط دون سرد بقية القوائم.',
-      '2. في الأسئلة العامة خارج بيانات المدينة (مثل الدراسة، النصائح، الثقافة): أجب بذكاء وعمق عملي في 4 إلى 6 أسطر منظمة ومفيدة.',
-      '3. اكتب نصاً عربياً صافياً وسلساً بدون نجوم (**) أو رموز تنسيق.',
-    ].join(' ');
+            const recentMessages = conversation.messages.slice(-3);
+        const contents = recentMessages.map((message, index) => {
+          const isLastUser = index === recentMessages.length - 1 && message.role === 'user';
+          const rawText = isLastUser ? question : message.text;
+
+          const cityRegex = /(مياه|ميه|مي|ماء|ضخ|دور|نوب|حي|حاره|حارة|منطق|صيدل|مناوب|دواء|علاج|رقم|ارقام|أرقام|هاتف|تلفون|تليفون|جوال|موبايل|اتصال|طوارئ|شرطه|شرطة|اسعاف|إسعاف|اطفاء|إطفاء|بلديه|بلدية|كهربا|مستوصف|مشفى|تنبيه|اعلان|إعلان|اخبار|أخبار|جيرود|ساعه|ساعة|وقت|موعد|مواعيد|اليوم|بكره|بكرة|غدا|غداً|الليله|الليلة|هلق|الان|الآن|متى|وين|اي ساعه|أي ساعة)/i;
+          const hasPriorCityContext = recentMessages.slice(0, -1).some((m) => cityRegex.test(m.text));
+          const needsCityData = cityRegex.test(rawText) || (hasPriorCityContext && rawText.length <= 45);
+
+          const cityRules =
+            'تعليمات صارمة: أجب باختصار (سطرين إلى 3 أسطر) عن العنصر المسؤول عنه فقط دون سرد باقي القوائم. ' +
+            'إذا سأل عن المياه ولم يذكر حياً، أعطه موعد الحي المختار للمستخدم فقط أو الحي الذي يضخ الآن. ' +
+            'إذا سأل عن الصيدليات، أعطه الصيدلية المناوبة الآن فقط (مع العنوان والهاتف).\n\n';
+
+          const generalRules =
+            'أجب بلغة عربية سلسة وذكية بأسلوب عملي ومفيد ومنظم في 4 إلى 6 أسطر قصيرة واضحة دون حشو أو رموز تنسيق.\n\n';
+
+          const finalText = (!isCheck && isLastUser)
+            ? (needsCityData
+                ? cityRules + '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + rawText
+                : generalRules + rawText)
+            : rawText;
+
+          return { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: finalText }] };
+        });
+
         const payload = { contents };
         const reqHeaders = { 'Content-Type': 'application/json' };
         if (isCheck && adminKey) reqHeaders['X-Admin-Key'] = adminKey;
