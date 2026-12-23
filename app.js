@@ -812,7 +812,7 @@
     else {
       const status = badge === 'ended' ? 'انتهت'
         : !times ? 'وقت المناوبة غير محدد'
-        : badge === 'next' ? 'المناوبة القادمة' : 'مناوبة قادمة';
+     : 'مناوبة قادمة';
       card.append(create('span', 'next-badge pharmacy-status', status));
     }
 
