@@ -2945,17 +2945,19 @@ body.assistant-mode .apple-colophon {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
-  white-space: nowrap;
-  padding: 8px 13px;
-  border-radius: 999px;
+  max-width: 175px;
+  white-space: normal;
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--line));
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.45;
   letter-spacing: -0.1px;
   box-shadow:
     0 10px 26px rgba(14, 52, 35, 0.14),
