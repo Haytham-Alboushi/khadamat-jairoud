@@ -1734,7 +1734,6 @@
       });
       return output.length ? output : ['\u00a0'];
     }
-
     async function revealAssistantReplyByLine(bubble, message) {
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (reduceMotion || !bubble || !chat) {
@@ -1750,9 +1749,15 @@
       cursor.setAttribute('aria-hidden', 'true');
       bubble.setAttribute('aria-label', message);
       bubble.classList.add('is-streaming');
+
       const row = bubble.closest('.ai-message-row');
-      if (row) {
-        row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const userRow = row?.previousElementSibling;
+      const anchor = userRow || row;
+      if (anchor && chat) {
+        chat.scrollTo({
+          top: Math.max(0, anchor.offsetTop - chat.offsetTop - 10),
+          behavior: 'smooth'
+        });
       }
 
       for (let index = 0; index < lines.length; index += 1) {
@@ -1772,10 +1777,9 @@
       cursor.remove();
       bubble.classList.remove('is-streaming');
       bubble.setAttribute('aria-label', message);
-
-
     }
 
+  
     function appendMessage(role, message, timestamp = Date.now(), options = {}) {
       const conversation = ensureConversation();
       const entry = { role, text: String(message), timestamp };
