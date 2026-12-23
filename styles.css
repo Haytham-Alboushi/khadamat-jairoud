@@ -1966,12 +1966,6 @@ body:has(#assistant-view.active) .ai-fab {
   background: #14221b;
 }
 @media (max-width:520px) {
-  .ai-home-form {
-    grid-template-columns: 1fr;
-  }
-  .ai-home-form .primary-button {
-    width: 100%;
-  }
   #assistant-view.active.assistant-view {
     height: calc(100dvh - 178px);
     min-height: 420px;
