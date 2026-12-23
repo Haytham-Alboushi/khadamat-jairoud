@@ -1871,17 +1871,18 @@
       }
     }
 
-    [input, homeInput].filter(Boolean).forEach((field) => {
-      field.addEventListener('focus', () => {
+      if (input) {
+      input.addEventListener('focus', () => {
         if (!sending) setAssistantVisualState('listening');
       });
-      field.addEventListener('input', () => {
-        if (!sending) setAssistantVisualState(field.value.trim() ? 'listening' : 'idle');
+      input.addEventListener('input', () => {
+        if (!sending) setAssistantVisualState(input.value.trim() ? 'listening' : 'idle');
       });
-      field.addEventListener('blur', () => {
+      input.addEventListener('blur', () => {
         if (!sending) setAssistantVisualState('idle');
       });
-    });
+    }
+
 
     form?.addEventListener('submit', (event) => {
       event.preventDefault();
