@@ -1091,7 +1091,7 @@
     } else {
       empty($('home-water'), 'اختر حيك لعرض موعد المياه.');
       empty($('water-detail'), 'اختر حيك لعرض موعد المياه.');
-      openPicker(true);
+          if (!state.nbSkipped) openPicker(true);
     }
 
     renderHomePharmacies();
