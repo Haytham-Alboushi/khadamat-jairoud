@@ -2130,6 +2130,51 @@
     let dragOrigin = null;
     let dragMoved = false;
     let suppressNextClick = false;
+    const callout = $('ai-fab-callout');
+    let calloutShowTimer = 0;
+    let calloutHideTimer = 0;
+    let assistantOpenedInSession = false;
+
+    const syncCalloutDir = (pt) => {
+      if (!callout) return;
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const centerX = (pt?.x ?? 0) + SIZE / 2;
+      fab.dataset.calloutDir = centerX > vw / 2 ? 'left' : 'right';
+    };
+
+    const hideCallout = ({ stopFuture = false } = {}) => {
+      clearTimeout(calloutShowTimer);
+      clearTimeout(calloutHideTimer);
+      fab.classList.remove('has-callout');
+      if (stopFuture) assistantOpenedInSession = true;
+    };
+
+    const scheduleCallout = (delayMs) => {
+      clearTimeout(calloutShowTimer);
+      if (!callout || assistantOpenedInSession) return;
+      calloutShowTimer = setTimeout(() => {
+        if (assistantOpenedInSession || document.hidden || state.activeView !== 'home' || document.body.classList.contains('assistant-mode')) {
+          scheduleCallout(40000);
+          return;
+        }
+        const ae = document.activeElement;
+        if ((ae && /^(input|select|textarea)$/i.test(ae.tagName)) || $('nb-sheet')) {
+          scheduleCallout(40000);
+          return;
+        }
+        if (dragPointerId !== null || fab.classList.contains('is-scrolling') || fab.classList.contains('is-away')) {
+          scheduleCallout(40000);
+          return;
+        }
+        syncCalloutDir(current);
+        fab.classList.add('has-callout');
+        clearTimeout(calloutHideTimer);
+        calloutHideTimer = setTimeout(() => {
+          fab.classList.remove('has-callout');
+          scheduleCallout(40000);
+        }, 4500);
+      }, delayMs);
+    };
 
     const navTop = () => {
       const nav = document.querySelector('.bottom-nav');
