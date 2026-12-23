@@ -2441,6 +2441,7 @@
 
     window.addEventListener('scroll', () => {
       fab.classList.add('is-scrolling');
+            hideCallout();
       clearTimeout(scrollTimer);
       scrollTimer = setTimeout(() => {
         fab.classList.remove('is-scrolling');
