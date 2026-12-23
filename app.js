@@ -1649,7 +1649,18 @@
         row.append(bubble);
         chat.append(row);
       });
-      scrollChat(true);
+          const rows = chat.querySelectorAll('.ai-message-row');
+      const lastRow = rows[rows.length - 1];
+      const prevRow = rows[rows.length - 2];
+      const anchor = (lastRow?.classList.contains('from-assistant') && prevRow?.classList.contains('from-user'))
+        ? prevRow
+        : lastRow;
+      if (anchor) {
+        const chatRect = chat.getBoundingClientRect();
+        const anchorRect = anchor.getBoundingClientRect();
+        chat.scrollTop = Math.max(0, chat.scrollTop + (anchorRect.top - chatRect.top) - 12);
+      }
+
     }
 
     function renderHistory() {
