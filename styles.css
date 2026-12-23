@@ -2934,3 +2934,72 @@ body.assistant-mode .assistant-composer {
 body.assistant-mode .apple-colophon {
   display: none;
 }
+/* =========================================================
+   15. فقاعة التلميح الذكية للروبوت العائم (HIG Smart Callout)
+   ========================================================= */
+.ai-fab-callout {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  transform: translateY(-50%) translateX(-6px) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  white-space: nowrap;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--line));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+  box-shadow:
+    0 10px 26px rgba(14, 52, 35, 0.14),
+    0 2px 6px rgba(14, 52, 35, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.28s;
+}
+
+.ai-fab[data-callout-dir="left"] .ai-fab-callout {
+  left: auto;
+  right: calc(100% + 10px);
+  transform: translateY(-50%) translateX(6px) scale(0.96);
+}
+
+.ai-fab.has-callout .ai-fab-callout {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0) scale(1);
+  transition:
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.ai-fab.is-dragging .ai-fab-callout,
+.ai-fab.is-scrolling .ai-fab-callout,
+.ai-fab.is-away .ai-fab-callout,
+body.assistant-mode .ai-fab-callout {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+:root[data-theme="dark"] .ai-fab-callout {
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fab-callout {
+    transition: opacity 0.15s ease;
+  }
+}
