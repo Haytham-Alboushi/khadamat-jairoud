@@ -1787,8 +1787,6 @@
       ensureConversation();
       appendMessage('user', displayQuestion);
       if (input) input.value = '';
-      if (homeInput) homeInput.value = '';
-
       if (!checkRateLimit()) {
         setAssistantVisualState('error', 2200);
         assistantSound('error');
