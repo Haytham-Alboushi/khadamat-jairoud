@@ -416,11 +416,14 @@
       wrap.remove();
     };
 
-
     const paint = () => {
       const q = normAr(input.value);
-      const hits = state.neighborhoods.filter((n) => !q || normAr(n).includes(q));
+      const hits = state.neighborhoods
+        .filter((n) => !q || normAr(n).includes(q))
+        .sort((a, b) => normAr(a).localeCompare(normAr(b), 'ar'));
       list.replaceChildren();
+
+ 
       if (!hits.length) list.append(create('p', 'muted', 'لا يوجد حي بهذا الاسم.'));
       hits.forEach((n) => {
         const b = create('button', 'nb-item', n);
