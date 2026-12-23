@@ -2101,8 +2101,9 @@ body.assistant-mode #assistant-view.active.assistant-view {
   max-height: calc(100dvh - 104px - env(safe-area-inset-top));
 }
 body.assistant-mode .assistant-composer {
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  margin-bottom: max(6px, env(safe-area-inset-bottom));
 }
+
 @media (max-width:520px) {
   body.assistant-mode #assistant-view.active.assistant-view {
     height: calc(100dvh - 96px - env(safe-area-inset-top));
