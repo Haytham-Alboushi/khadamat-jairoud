@@ -1840,8 +1840,9 @@
         return;
       }
 
-      sending = true;
+           sending = true;
       if (submit) submit.disabled = true;
+      form?.classList.add('is-busy');
       setAssistantVisualState('thinking');
       assistantSound('thinking');
       showThinking();
