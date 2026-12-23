@@ -1696,6 +1696,8 @@ body:has(#assistant-view.active) .ai-fab {
   flex-direction: column;
   gap: 13px;
   scrollbar-width: thin;
+    padding-bottom: 58vh;
+  scroll-behavior: smooth;
 }
 .ai-chat-empty {
   margin: auto;
