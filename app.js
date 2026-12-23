@@ -22,6 +22,7 @@
     activeView: 'home',
     activeSubview: 'emergency',
     installPromptShown: false,
+        nbSkipped: false,
     lastError: '',
     dataSource: 'none',
   };
