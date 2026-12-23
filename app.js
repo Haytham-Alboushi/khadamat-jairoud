@@ -2276,6 +2276,7 @@
       fab.style.setProperty('--fab-x', `${pt.x}px`);
       fab.style.setProperty('--fab-y', `${pt.y}px`);
       current = pt;
+            syncCalloutDir(pt);
       if (!animate) {
         void fab.offsetWidth;
         fab.style.transition = '';
