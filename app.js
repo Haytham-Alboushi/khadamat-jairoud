@@ -1366,17 +1366,21 @@
     });
     $('install-settings')?.addEventListener('click', openDialog);
   }
-  function setupTheme() {
+   function setupTheme() {
     const select = $('theme-select');
-    if (!select) return;
-    const saved = localStorage.getItem('jeroud-theme') || 'light';
-    select.value = saved;
+    const saved = localStorage.getItem('jeroud-theme') || 'system';
+    if (select) select.value = saved;
     applyTheme(saved);
-    select.addEventListener('change', () => {
+    select?.addEventListener('change', () => {
       localStorage.setItem('jeroud-theme', select.value);
       applyTheme(select.value);
     });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      const current = localStorage.getItem('jeroud-theme') || 'system';
+      if (current === 'system') applyTheme('system');
+    });
   }
+
 
   function applyTheme(theme) {
     const root = document.documentElement;
