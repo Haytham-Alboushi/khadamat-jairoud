@@ -1857,27 +1857,12 @@
 
       try {
         const conversation = activeConversation();
-        const recentMessages = conversation.messages.slice(-4);
-        const contents = recentMessages.map((message, index) => {
-          const isLastUser = index === recentMessages.length - 1 && message.role === 'user';
-          const rawText = isLastUser ? question : message.text;
-                      const aiRules =
-            'تعليمات صارمة: أجب باختصار شديد (سطرين إلى 3 أسطر) عن العنصر المسؤول عنه فقط دون سرد باقي القوائم. ' +
-            'إذا سأل عن المياه ولم يذكر حياً، أعطه موعد الحي المختار للمستخدم فقط. إذا سأل (وين المياه هلق؟) اذكر الحي الذي يضخ الآن فقط. ' +
-            'إذا سأل عن الصيدليات، اذكر الصيدلية المناوبة الآن فقط. وفي الأسئلة العامة أجب بلباقة واختصار.\n\n';
-
-                   const needsCityData = /(مياه|ميه|ماء|ضخ|دور|حي|حاره|حارة|صيدلي|مناوب|دواء|رقم|ارقام|أرقام|طوارئ|شرطه|شرطة|اسعاف|إسعاف|اطفاء|إطفاء|بلديه|بلدية|كهربا|تنبيه|اخبار|أخبار|جيرود|ساعه|ساعة|متى|وين)/i.test(rawText);
-
-          const finalText = (!isCheck && isLastUser)
-            ? (needsCityData
-                ? aiRules + '[معلومات النظام المرفقة تلقائياً للمرجع فقط]:\n' + buildAIContext() + '\n\nسؤال المستخدم:\n' + rawText
-                : aiRules + rawText)
-            : rawText;
-
-          return { role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: finalText }] };
-
-        });
-
+          const sysRule = [
+      'أنت المساعد الذكي لتطبيق "خدمات جيرود" من تطوير وبرمجة هيثم البوشي.',
+      '1. في أسئلة خدمات جيرود (المياه، الصيدليات، الأرقام، التنبيهات): كن صارماً ومختصراً (سطرين إلى 3 أسطر) وأجب عن العنصر المسؤول عنه فقط دون سرد بقية القوائم.',
+      '2. في الأسئلة العامة خارج بيانات المدينة (مثل الدراسة، النصائح، الثقافة): أجب بذكاء وعمق عملي في 4 إلى 6 أسطر منظمة ومفيدة.',
+      '3. اكتب نصاً عربياً صافياً وسلساً بدون نجوم (**) أو رموز تنسيق.',
+    ].join(' ');
         const payload = { contents };
         const reqHeaders = { 'Content-Type': 'application/json' };
         if (isCheck && adminKey) reqHeaders['X-Admin-Key'] = adminKey;
