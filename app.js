@@ -2154,16 +2154,16 @@
       if (!callout || assistantOpenedInSession) return;
       calloutShowTimer = setTimeout(() => {
         if (assistantOpenedInSession || document.hidden || state.activeView !== 'home' || document.body.classList.contains('assistant-mode')) {
-          scheduleCallout(40000);
+          scheduleCallout(20000);
           return;
         }
         const ae = document.activeElement;
         if ((ae && /^(input|select|textarea)$/i.test(ae.tagName)) || $('nb-sheet')) {
-          scheduleCallout(40000);
+          scheduleCallout(20000);
           return;
         }
         if (dragPointerId !== null || fab.classList.contains('is-scrolling') || fab.classList.contains('is-away')) {
-          scheduleCallout(40000);
+          scheduleCallout(20000);
           return;
         }
         syncCalloutDir(current);
@@ -2171,7 +2171,7 @@
         clearTimeout(calloutHideTimer);
         calloutHideTimer = setTimeout(() => {
           fab.classList.remove('has-callout');
-          scheduleCallout(40000);
+          scheduleCallout(20000);
         }, 4500);
       }, delayMs);
     };
