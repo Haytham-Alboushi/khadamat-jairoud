@@ -771,48 +771,40 @@
     wrap.append(track);
     return wrap;
   }
-  function buildSectionProgress(sectionName, activeSlot) {
-    const allNbs = state.sectionNeighborhoods[sectionName] || [];
-    const totalNbs = allNbs.length;
-    if (!totalNbs || !activeSlot || !Number.isFinite(activeSlot.startEpoch) || !Number.isFinite(activeSlot.endEpoch)) return null;
+   function buildSectionProgress(sectionName, activeSlot) {
+    const cycle = state.data?.WaterCycles?.[sectionName];
+    let startEpoch = cycle?.start ? damascusDateToEpoch(safeDate(cycle.start)) : NaN;
+    let endEpoch = cycle?.end ? damascusDateToEpoch(safeDate(cycle.end)) : NaN;
 
-    const now = Date.now();
-    const valid = (state.data.Water || []).map(parseWaterSlot).filter(Boolean);
-    const todayStart = damascusDateToEpoch({ ...safeDate(damascusTodayKey()), h: 0, mi: 0 });
+    if (!Number.isFinite(startEpoch) || !Number.isFinite(endEpoch) || endEpoch <= startEpoch) {
+      if (!activeSlot || !Number.isFinite(activeSlot.startEpoch) || !Number.isFinite(activeSlot.endEpoch)) return null;
+      startEpoch = activeSlot.startEpoch;
+      endEpoch = activeSlot.endEpoch;
+    }
 
-    const completedNbs = new Set();
-    valid.forEach((s) => {
-      if (slotMatchesSection(s, sectionName) && Number.isFinite(s.endEpoch) && s.endEpoch <= now && s.startEpoch >= todayStart) {
-        s.nbs.forEach((n) => {
-          if (allNbs.some((target) => norm(target) === norm(n))) completedNbs.add(norm(n));
-        });
-      }
-    });
+    const totalMs = endEpoch - startEpoch;
+    if (totalMs <= 0) return null;
 
-    const activeDuration = activeSlot.endEpoch - activeSlot.startEpoch;
-    const activeElapsed = activeDuration > 0 ? Math.max(0, Math.min(1, (now - activeSlot.startEpoch) / activeDuration)) : 0;
-    const activeCount = activeSlot.nbs.filter((n) => allNbs.some((target) => norm(target) === norm(n))).length || 1;
-
-    const completedUnits = Math.min(totalNbs, completedNbs.size + activeElapsed * activeCount);
-    const pct = Math.round((completedUnits / totalNbs) * 100);
+    const elapsedMs = Math.max(0, Math.min(totalMs, Date.now() - startEpoch));
+    const pct = Math.round((elapsedMs / totalMs) * 100);
 
     const wrap = create('div', 'water-progress-wrap');
     const track = create('div', 'water-progress-track');
     track.setAttribute('role', 'progressbar');
-    track.setAttribute('aria-label', `تقدم الضخ في ${sectionName}`);
+    track.setAttribute('aria-label', `نسبة تقدم الضخ في ${sectionName}`);
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '100');
     track.setAttribute('aria-valuenow', String(pct));
 
     const fill = create('div', 'water-progress-fill');
     fill.style.width = `${pct}%`;
-      track.append(fill);
+    track.append(fill);
 
     const pctLabel = create('span', 'water-progress-pct', `${pct}%`);
     wrap.append(track, pctLabel);
-    return { wrap, completedCount: priorCount, totalNbs, pct };
-
+    return { wrap, pct };
   }
+
 
   function renderHomeWater(container, sectionName) {
     if (!container) return;
