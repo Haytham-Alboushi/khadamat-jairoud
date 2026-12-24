@@ -847,10 +847,11 @@ body.nb-modal-open {
   }
 }
 .nb-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
 }
+
 html, body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
