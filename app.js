@@ -327,18 +327,30 @@
     state.data = raw;
     state.dataSource = sourceLabel;
 
-    state.neighborhoods = (raw.Neighborhoods || [])
+      const nbRows = (raw.Neighborhoods || [])
       .filter((r) => text(r.name) && bool(r.active))
-      .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999))
-      .map((r) => text(r.name));
+      .sort((a, b) => (Number(a.sort_order) || 999) - (Number(b.sort_order) || 999));
+
+    state.neighborhoodRows = nbRows;
+    state.neighborhoods = nbRows.map((r) => text(r.name));
+    state.sectionNeighborhoods = Object.fromEntries(SECTIONS_ORDER.map((sec) => [sec, []]));
+
+    nbRows.forEach((r) => {
+      const sec = text(r.section);
+      const name = text(r.name);
+      if (SECTIONS_ORDER.includes(sec) && !state.sectionNeighborhoods[sec].includes(name)) {
+        state.sectionNeighborhoods[sec].push(name);
+      }
+    });
 
     if (!state.neighborhoods.length && Array.isArray(raw.Water)) {
       const inferred = new Set();
       raw.Water.forEach((r) => {
-        if (text(r.neighborhood)) inferred.add(text(r.neighborhood));
+        splitWaterNeighborhoods(r.neighborhood).forEach((n) => inferred.add(n));
       });
       state.neighborhoods = Array.from(inferred);
     }
+
 
     state.pharmacyRows = (raw.Pharmacies || []).filter((r) => text(r.name) && bool(r.active));
     state.emergencyRows = (raw.Emergency || []).filter(
