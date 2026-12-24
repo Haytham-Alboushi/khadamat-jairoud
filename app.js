@@ -842,7 +842,7 @@
       if (nbsToggle) head.append(nbsToggle.btn);
       return head;
     };
-    if (myActive) {
+      if (myActive) {
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
@@ -851,25 +851,25 @@
       const prog = buildSectionProgress(targetSec, myActive);
 
       box.classList.add('is-live');
-      box.append(
-        buildHead(`قسمك الآن · ${targetSec}`),
-        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb)
-      );
+      const head = create('div', 'water-box-head');
+      head.append(create('p', 'water-eyebrow', `قسمك الآن · ${targetSec}`));
+      if (prog) head.append(prog.wrap);
+      if (nbsToggle) head.append(nbsToggle.btn);
 
-      if (prog) {
-        box.append(prog.wrap);
-        const statusParts = [`من ${startStr} حتى ${endStr}`];
-        if (remLabel) statusParts.push(remLabel);
-        if (prog.totalNbs > 1) statusParts.push(`إنجاز القسم ${prog.pct}%`);
-        box.append(create('p', 'water-date', statusParts.join(' · ')));
-      } else {
-        box.append(create('p', 'water-date', `من ${startStr} حتى ${endStr}`));
-      }
+      const statusParts = [`من ${startStr} حتى ${endStr}`];
+      if (remLabel) statusParts.push(remLabel);
+
+      box.append(
+        head,
+        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
+        create('p', 'water-date', statusParts.join(' · '))
+      );
 
       if (myUpcoming) {
         box.append(create('p', 'water-next-in-sec', `ثم: ${myUpcoming.nb} · ${fmtShortWaterTime(myUpcoming.startEpoch)}`));
       }
     }
+
 
     else if (myUpcoming) {
       const whenShort = fmtShortWaterTime(myUpcoming.startEpoch);
