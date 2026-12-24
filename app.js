@@ -438,7 +438,6 @@
   function currentNeighborhood() {
     return nbSaved() || SECTIONS_ORDER[0] || '';
   }
-
   function openPicker(first) {
     if ($('nb-sheet')) return;
     const normAr = (s) =>
@@ -498,23 +497,46 @@
         return;
       }
 
-      hits.forEach(({ sec, matchedNbs }) => {
-        const b = create('button', `nb-item${currentSec === sec ? ' is-selected' : ''}`);
-        b.type = 'button';
+      hits.forEach(({ sec, nbs, matchedNbs }) => {
+        const item = create('div', `nb-item${currentSec === sec ? ' is-selected' : ''}`);
+        const row = create('div', 'nb-item-row');
+        const selectBtn = create('button', 'nb-item-select');
+        selectBtn.type = 'button';
         const title = create('span', 'nb-item-title', sec);
         const subText = matchedNbs.length && !normAr(sec).includes(q)
           ? `يتضمن: ${matchedNbs.join('، ')}`
           : formatSectionSummary(sec, 3);
         const sub = create('span', 'nb-item-sub', subText);
-        b.append(title, sub);
-        b.addEventListener('click', () => {
+        selectBtn.append(title, sub);
+        selectBtn.addEventListener('click', () => {
           const firstTime = !nbSaved();
           try { localStorage.setItem('jeroud-neighborhood', sec); } catch {}
           closeSheet();
           renderAll();
           if (firstTime) document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
         });
-        list.append(b);
+        row.append(selectBtn);
+
+        if (nbs.length) {
+          const toggleBtn = create('button', 'nb-toggle-btn', 'عرض الأحياء');
+          toggleBtn.type = 'button';
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          const drawer = create('div', 'nb-item-drawer', nbs.join('، '));
+          drawer.hidden = true;
+          toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = drawer.hidden;
+            drawer.hidden = !open;
+            toggleBtn.setAttribute('aria-expanded', String(open));
+            toggleBtn.textContent = open ? 'إخفاء الأحياء' : 'عرض الأحياء';
+          });
+          row.append(toggleBtn);
+          item.append(row, drawer);
+        } else {
+          item.append(row);
+        }
+
+        list.append(item);
       });
     };
 
@@ -549,6 +571,7 @@
     input.focus();
   }
 
+ 
   function create(tag, cls, content) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
