@@ -743,53 +743,64 @@
     container.append(box);
   }
 
-  function renderWaterDetail(container, neighborhood) {
+   function renderWaterDetail(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
-    const target = text(neighborhood);
+    const targetSec = text(sectionName);
     const { active, upcoming } = getWaterSlots();
+    const { nextSection } = getActiveSectionInfo(active);
     container.replaceChildren();
 
     const mySec = create('div', 'water-detail-section');
-    mySec.append(iconLabel('h4', 'water-sec-title', 'location', `حيك المختار (${target})`));
+    mySec.append(iconLabel('h4', 'water-sec-title', 'location', `قسمك المختار (${targetSec})`));
     const myCard = create('div', 'item-card water-my-card');
-    const myActive = active.find((s) => s.nb === target);
-    const myUpcoming = upcoming.find((s) => s.nb === target);
-    myCard.append(create('h4', '', `حي ${target}`));
+    const myActive = active.find((s) => slotMatchesSection(s, targetSec));
+    const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
+    const isNextInTurn = !myActive && !!nextSection && nextSection === targetSec;
+
+    myCard.append(create('h4', '', targetSec));
+    const myNbsList = state.sectionNeighborhoods[targetSec] || [];
+    if (myNbsList.length) {
+      myCard.append(create('p', 'muted', `أحياء القسم: ${myNbsList.join('، ')}`));
+    }
 
     if (myActive) {
       const endStr = humanClock(myActive.endRaw, true);
       myCard.append(
-        iconLabel('div', 'big-time is-live-text', 'live', `المياه تضخ في حيك الآن حتى الساعة ${endStr}`),
-        create('p', 'water-date', `بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
+        iconLabel('div', 'big-time is-live-text', 'live', `المياه تضخ في قسمك الآن — الحي: ${myActive.nb}`),
+        create('p', 'water-date', `مستمرة حتى الساعة ${endStr} · بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
       );
-    
     } else if (myUpcoming) {
       const rangeText = Number.isFinite(myUpcoming.endEpoch)
         ? `${fmtWaterSentence(myUpcoming.startEpoch)} (حتى الساعة ${humanClock(myUpcoming.endRaw, true)})`
         : fmtWaterSentence(myUpcoming.startEpoch);
+      if (isNextInTurn) {
+        myCard.append(create('span', 'next-badge', 'قسمك هو التالي في الدور'));
+      }
       myCard.append(
-        create('p', 'water-label', 'موعد الضخ القادم:'),
+        create('p', 'water-label', `موعد الضخ القادم — الحي: ${myUpcoming.nb}`),
         create('div', 'big-time', rangeText),
         create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
       );
-     
+    } else if (isNextInTurn) {
+      myCard.append(create('span', 'next-badge', 'قسمك هو التالي في الدور'));
     } else {
-      myCard.append(create('p', 'muted', 'دور المياه ليس لحيك حالياً'));
+      myCard.append(create('p', 'muted', 'دور المياه ليس لقسمك حالياً'));
     }
     mySec.append(myCard);
     container.append(mySec);
 
     if (active.length) {
       const liveSec = create('div', 'water-detail-section');
-           liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'المياه تصل الآن إلى'));
+      liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'المياه تصل الآن إلى'));
       const liveList = create('div', 'list');
       active.forEach((s) => {
         const card = create('article', 'item-card water-live-card');
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
-        head.append(dot, document.createTextNode(`حي ${s.nb}`));
+        const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
+        head.append(dot, document.createTextNode(`${s.nb}${secTag}`));
         card.append(head, create('p', '', `المياه تضخ الآن حتى الساعة ${humanClock(s.endRaw, true)}`));
         liveList.append(card);
       });
@@ -797,56 +808,75 @@
       container.append(liveSec);
     }
 
+    if (upcoming.length) {
+      const upcSec = create('div', 'water-detail-section');
+      upcSec.append(iconLabel('h4', 'water-sec-title', 'clock', 'المواعيد القادمة المجدولة'));
+      const upcList = create('div', 'list');
+      upcoming.forEach((s) => {
+        const card = create('article', 'item-card');
+        const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
+        card.append(create('h4', '', `${s.nb}${secTag}`));
+        const endPart = Number.isFinite(s.endEpoch) ? ` (حتى ${humanClock(s.endRaw, true)})` : '';
+        card.append(
+          create('p', '', `موعد الضخ: ${fmtWaterSentence(s.startEpoch)}${endPart}`),
+          create('p', 'muted', fmtRelative(s.startEpoch))
+        );
+        upcList.append(card);
+      });
+      upcSec.append(upcList);
+      container.append(upcSec);
+    }
+
     const otherSec = create('div', 'water-detail-section');
-    otherSec.append(iconLabel('h4', 'water-sec-title', 'neighborhood', 'باقي أحياء جيرود'));
+    otherSec.append(iconLabel('h4', 'water-sec-title', 'neighborhood', 'أقسام المياه في جيرود (1 ← 6)'));
     const searchInput = create('input', 'field water-search-input');
     searchInput.type = 'search';
-    searchInput.placeholder = 'ابحث عن اسم الحي...';
+    searchInput.placeholder = 'ابحث باسم الحي أو القسم...';
     searchInput.value = state.waterSearch || '';
     const otherList = create('div', 'list');
 
-       const normAr = (s) =>
+    const normAr = (s) =>
       norm(s)
         .replace(/[أإآ]/g, 'ا')
         .replace(/ة/g, 'ه')
         .replace(/ى/g, 'ي')
         .replace(/[\u064B-\u065F]/g, '');
 
-    const paintOthers = () => {
+    const paintSections = () => {
       const q = normAr(searchInput.value);
-      const allNbs = new Set(state.neighborhoods);
-      upcoming.forEach((s) => allNbs.add(s.nb));
-      active.forEach((s) => allNbs.add(s.nb));
-      const items = Array.from(allNbs)
-        .filter((nb) => nb !== target && (!q || normAr(nb).includes(q)))
-        .map((nb) => {
-          const act = active.find((s) => s.nb === nb);
-          const upc = upcoming.find((s) => s.nb === nb);
-          const rank = act ? 0 : upc ? 1 : 2;
-          const sortTime = act ? act.startEpoch : upc ? upc.startEpoch : Infinity;
-          return { nb, act, upc, rank, sortTime };
-        })
-        .sort((a, b) => a.rank - b.rank || a.sortTime - b.sortTime || normAr(a.nb).localeCompare(normAr(b.nb), 'ar'));
-
+      const filtered = SECTIONS_ORDER.filter((sec) => {
+        if (!q) return true;
+        if (normAr(sec).includes(q)) return true;
+        const nbs = state.sectionNeighborhoods[sec] || [];
+        return nbs.some((nb) => normAr(nb).includes(q));
+      });
 
       otherList.replaceChildren();
-      if (!items.length) {
-        otherList.append(create('p', 'empty-state', 'لا توجد أحياء مطابقة لبحثك.'));
+      if (!filtered.length) {
+        otherList.append(create('p', 'empty-state', 'لا توجد أقسام أو أحياء مطابقة لبحثك.'));
         return;
       }
-      items.forEach(({ nb, act, upc }) => {
-        const card = create('article', 'item-card');
-        card.append(create('h4', '', `حي ${nb}`));
+
+      filtered.forEach((sec) => {
+        const card = create('article', `item-card${sec === targetSec ? ' water-live-card' : ''}`);
+        const head = create('h4', '', sec);
+        if (sec === targetSec) {
+          head.append(create('span', 'live-badge', 'قسمك'));
+        } else if (sec === nextSection) {
+          head.append(create('span', 'next-badge', 'التالي في الدور'));
+        }
+        card.append(head);
+
+        const nbs = state.sectionNeighborhoods[sec] || [];
+        card.append(create('p', 'muted', nbs.length ? `الأحياء: ${nbs.join('، ')}` : 'لا توجد أحياء مضافة حالياً'));
+
+        const act = active.find((s) => slotMatchesSection(s, sec));
+        const upc = upcoming.find((s) => slotMatchesSection(s, sec));
         if (act) {
-          card.append(iconLabel('p', '', 'live', `تضخ الآن حتى الساعة ${humanClock(act.endRaw, true)}`));
+          card.append(iconLabel('p', '', 'live', `يضخ الآن (${act.nb}) حتى الساعة ${humanClock(act.endRaw, true)}`));
         } else if (upc) {
           const endPart = Number.isFinite(upc.endEpoch) ? ` (حتى ${humanClock(upc.endRaw, true)})` : '';
-          card.append(
-            create('p', '', `موعد الضخ: ${fmtWaterSentence(upc.startEpoch)}${endPart}`),
-            create('p', 'muted', fmtRelative(upc.startEpoch))
-          );
-        } else {
-          card.append(create('p', 'muted', 'لا يوجد موعد مسجل حالياً'));
+          card.append(create('p', '', `الموعد القادم (${upc.nb}): ${fmtWaterSentence(upc.startEpoch)}${endPart}`));
         }
         otherList.append(card);
       });
@@ -854,9 +884,9 @@
 
     searchInput.addEventListener('input', () => {
       state.waterSearch = searchInput.value;
-      paintOthers();
+      paintSections();
     });
-    paintOthers();
+    paintSections();
     otherSec.append(searchInput, otherList);
     container.append(otherSec);
   }
