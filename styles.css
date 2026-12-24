@@ -922,8 +922,9 @@ button, a {
   position: fixed;
   z-index: 10;
   bottom: 0;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(850px, 100%);
   display: grid;
   background: rgba(255, 255, 255, 0.9);
   border-top: 1px solid var(--line);
@@ -934,6 +935,7 @@ button, a {
   min-height: calc(var(--nav-height) + env(safe-area-inset-bottom));
   padding: 7px 10px calc(10px + env(safe-area-inset-bottom));
 }
+
 .nav-item {
   border: 0;
   background: transparent;
