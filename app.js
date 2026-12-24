@@ -1257,8 +1257,8 @@
       renderHomeWater($('home-water'), n);
       renderWaterDetail($('water-detail'), n);
     } else {
-      empty($('home-water'), 'اختر حيك لعرض موعد المياه.');
-      empty($('water-detail'), 'اختر حيك لعرض موعد المياه.');
+          empty($('home-water'), 'اختر قسمك لعرض موعد المياه.');
+      empty($('water-detail'), 'اختر قسمك لعرض موعد المياه.');
           if (!state.nbSkipped) openPicker(true);
     }
 
