@@ -1557,16 +1557,6 @@ button, a {
 .nb-item-drawer[hidden] {
   display: none !important;
 }
-.water-box-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.water-box-head .water-eyebrow {
-  margin: 0;
-}
 .water-nbs-btn {
   flex: 0 0 auto;
   min-height: 32px;
