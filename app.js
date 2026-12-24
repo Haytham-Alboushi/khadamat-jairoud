@@ -750,6 +750,27 @@
     strip.append(marker, body);
     return strip;
   }
+  function buildWaterProgress(slot) {
+    if (!slot || !Number.isFinite(slot.startEpoch) || !Number.isFinite(slot.endEpoch)) return null;
+    const total = slot.endEpoch - slot.startEpoch;
+    if (total <= 0) return null;
+    const elapsed = Math.max(0, Math.min(total, Date.now() - slot.startEpoch));
+    const pct = Math.round((elapsed / total) * 100);
+
+    const wrap = create('div', 'water-progress-wrap');
+    const track = create('div', 'water-progress-track');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', 'نسبة انقضاء مدة ضخ المياه');
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(pct));
+
+    const fill = create('div', 'water-progress-fill');
+    fill.style.width = `${pct}%`;
+    track.append(fill);
+    wrap.append(track);
+    return wrap;
+  }
 
   function renderHomeWater(container, sectionName) {
     if (!container) return;
