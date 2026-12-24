@@ -708,15 +708,15 @@ button[data-subview="ads"] {
 }
 @media (min-width: 850px) {
   .bottom-nav {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
+    inset-inline: 0;
+    margin-inline: auto;
     width: min(850px, 100%);
     border-left: 1px solid var(--line);
     border-right: 1px solid var(--line);
     border-radius: 20px 20px 0 0;
   }
 }
+
 html {
   scroll-behavior: auto;
 }
