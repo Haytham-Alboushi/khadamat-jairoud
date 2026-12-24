@@ -771,6 +771,45 @@
     wrap.append(track);
     return wrap;
   }
+  function buildSectionProgress(sectionName, activeSlot) {
+    const allNbs = state.sectionNeighborhoods[sectionName] || [];
+    const totalNbs = allNbs.length;
+    if (!totalNbs || !activeSlot || !Number.isFinite(activeSlot.startEpoch) || !Number.isFinite(activeSlot.endEpoch)) return null;
+
+    const now = Date.now();
+    const valid = (state.data.Water || []).map(parseWaterSlot).filter(Boolean);
+    const todayStart = damascusDateToEpoch({ ...safeDate(damascusTodayKey()), h: 0, mi: 0 });
+
+    const completedNbs = new Set();
+    valid.forEach((s) => {
+      if (slotMatchesSection(s, sectionName) && Number.isFinite(s.endEpoch) && s.endEpoch <= now && s.startEpoch >= todayStart) {
+        s.nbs.forEach((n) => {
+          if (allNbs.some((target) => norm(target) === norm(n))) completedNbs.add(norm(n));
+        });
+      }
+    });
+
+    const activeDuration = activeSlot.endEpoch - activeSlot.startEpoch;
+    const activeElapsed = activeDuration > 0 ? Math.max(0, Math.min(1, (now - activeSlot.startEpoch) / activeDuration)) : 0;
+    const activeCount = activeSlot.nbs.filter((n) => allNbs.some((target) => norm(target) === norm(n))).length || 1;
+
+    const completedUnits = Math.min(totalNbs, completedNbs.size + activeElapsed * activeCount);
+    const pct = Math.round((completedUnits / totalNbs) * 100);
+
+    const wrap = create('div', 'water-progress-wrap');
+    const track = create('div', 'water-progress-track');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', `تقدم الضخ في ${sectionName}`);
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(pct));
+
+    const fill = create('div', 'water-progress-fill');
+    fill.style.width = `${pct}%`;
+    track.append(fill);
+    wrap.append(track);
+    return { wrap, completedCount: completedNbs.size, totalNbs, pct };
+  }
 
   function renderHomeWater(container, sectionName) {
     if (!container) return;
