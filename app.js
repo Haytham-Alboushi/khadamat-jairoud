@@ -800,19 +800,36 @@
       if (nbsToggle) head.append(nbsToggle.btn);
       return head;
     };
-
     if (myActive) {
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
+      const remLabel = Number.isFinite(myActive.endEpoch) ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ') : '';
+      const prog = buildSectionProgress(targetSec, myActive);
+
       box.classList.add('is-live');
       box.append(
         buildHead(`قسمك الآن · ${targetSec}`),
-        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
-        create('p', 'water-date', `من ${startStr} حتى ${endStr}`)
+        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb)
       );
-    } else if (myUpcoming) {
+
+      if (prog) {
+        box.append(prog.wrap);
+        const statusParts = [`من ${startStr} حتى ${endStr}`];
+        if (remLabel) statusParts.push(remLabel);
+        if (prog.totalNbs > 1) statusParts.push(`إنجاز القسم ${prog.pct}%`);
+        box.append(create('p', 'water-date', statusParts.join(' · ')));
+      } else {
+        box.append(create('p', 'water-date', `من ${startStr} حتى ${endStr}`));
+      }
+
+      if (myUpcoming) {
+        box.append(create('p', 'water-next-in-sec', `ثم: ${myUpcoming.nb} · ${fmtShortWaterTime(myUpcoming.startEpoch)}`));
+      }
+    }
+
+    else if (myUpcoming) {
       const whenShort = fmtShortWaterTime(myUpcoming.startEpoch);
       if (isNextInTurn) {
         box.append(create('span', 'next-badge', 'التالي في الدور'));
