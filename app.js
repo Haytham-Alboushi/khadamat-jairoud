@@ -806,9 +806,12 @@
 
     const fill = create('div', 'water-progress-fill');
     fill.style.width = `${pct}%`;
-    track.append(fill);
-    wrap.append(track);
-    return { wrap, completedCount: completedNbs.size, totalNbs, pct };
+      track.append(fill);
+
+    const pctLabel = create('span', 'water-progress-pct', `${pct}%`);
+    wrap.append(track, pctLabel);
+    return { wrap, completedCount: priorCount, totalNbs, pct };
+
   }
 
   function renderHomeWater(container, sectionName) {
