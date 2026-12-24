@@ -385,19 +385,60 @@
     if (logo && $('app-logo')) $('app-logo').src = logo;
     document.documentElement.style.setProperty('--primary', document.documentElement.getAttribute('data-theme') === 'dark' ? '#16A36A' : '#0E6B47');
   }
-  /* 4. إدارة الأحياء وواجهة العرض (Neighborhoods & UI Helpers) */
-  function currentNeighborhood() {
-    const saved = localStorage.getItem('jeroud-neighborhood');
-    if (saved && state.neighborhoods.includes(saved)) return saved;
-    return state.neighborhoods[0] || saved || '';
-  }
-
+  /* 4. إدارة الأقسام والأحياء وواجهة العرض (Sections, Neighborhoods & UI Helpers) */
   const norm = (s) => String(s || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim();
 
-  function nbSaved() {
-    const s = localStorage.getItem('jeroud-neighborhood');
-    return s && (!state.neighborhoods.length || state.neighborhoods.includes(s)) ? s : '';
+  function splitWaterNeighborhoods(nbStr) {
+    return String(nbStr || '')
+      .split(/\s*\+\s*|\s+و\s+/)
+      .map((part) => text(part))
+      .filter(Boolean);
   }
+
+  function getSectionForNeighborhood(nbName) {
+    const target = norm(nbName);
+    if (!target) return '';
+    for (const sec of SECTIONS_ORDER) {
+      const list = state.sectionNeighborhoods[sec] || [];
+      if (list.some((item) => norm(item) === target)) return sec;
+    }
+    const row = state.neighborhoodRows.find((r) => norm(r.name) === target);
+    const rawSec = text(row?.section);
+    return SECTIONS_ORDER.includes(rawSec) ? rawSec : '';
+  }
+
+  function getNextSection(currentSection) {
+    const idx = SECTIONS_ORDER.indexOf(text(currentSection));
+    if (idx === -1) return '';
+    return SECTIONS_ORDER[(idx + 1) % SECTIONS_ORDER.length];
+  }
+
+  function formatSectionSummary(sec, maxVisible = 3) {
+    const list = state.sectionNeighborhoods[sec] || [];
+    if (!list.length) return 'لم تُضف أحياء لهذا القسم بعد';
+    if (list.length <= maxVisible) return list.join('، ');
+    const shown = list.slice(0, maxVisible).join('، ');
+    const rest = list.length - maxVisible;
+    return `${shown}، +${rest} أحياء`;
+  }
+
+  function nbSaved() {
+    let saved = '';
+    try { saved = text(localStorage.getItem('jeroud-neighborhood')); } catch {}
+    if (!saved) return '';
+    if (SECTIONS_ORDER.includes(saved)) return saved;
+    const mapped = getSectionForNeighborhood(saved);
+    if (mapped) {
+      try { localStorage.setItem('jeroud-neighborhood', mapped); } catch {}
+      return mapped;
+    }
+    return '';
+  }
+
+  function currentNeighborhood() {
+    return nbSaved() || SECTIONS_ORDER[0] || '';
+  }
+
    function openPicker(first) {
     if ($('nb-sheet') || !state.neighborhoods.length) return;
     const normAr = (s) =>
