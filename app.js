@@ -668,6 +668,48 @@
     return { slot: s, activeSection, nextSection };
   }
 
+  function fmtShortWaterTime(epoch) {
+    if (!Number.isFinite(epoch)) return '';
+    const todayKey = damascusTodayKey();
+    const tomorrowKey = damascusTomorrowKey();
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: CFG.TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(new Date(epoch));
+    const get = (t) => parts.find((p) => p.type === t)?.value || '';
+    const key = `${get('year')}-${get('month')}-${get('day')}`;
+
+    const clock = new Intl.DateTimeFormat('en-US', {
+      timeZone: CFG.TIME_ZONE, hour: 'numeric', minute: '2-digit', hour12: true
+    }).formatToParts(new Date(epoch));
+    const c = (t) => clock.find((p) => p.type === t)?.value || '';
+    const period = /^p/i.test(c('dayPeriod')) ? 'مساءً' : 'صباحاً';
+    const timeStr = `${Number(c('hour')) || 12}:${c('minute').padStart(2, '0')} ${period}`;
+
+    if (key === todayKey) return `اليوم ${timeStr}`;
+    if (key === tomorrowKey) return `غداً ${timeStr}`;
+    const weekday = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
+      timeZone: CFG.TIME_ZONE, weekday: 'long'
+    }).format(new Date(epoch));
+    return `${weekday} ${timeStr}`;
+  }
+
+  function createSectionNbsToggle(sectionName) {
+    const nbs = state.sectionNeighborhoods[sectionName] || [];
+    if (!nbs.length) return null;
+    const btn = create('button', 'water-nbs-btn', 'أحياء القسم');
+    btn.type = 'button';
+    btn.setAttribute('aria-expanded', 'false');
+    const panel = create('div', 'water-nbs-panel', nbs.join('، '));
+    panel.hidden = true;
+    btn.addEventListener('click', () => {
+      const open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? 'إخفاء الأحياء' : 'أحياء القسم';
+    });
+    return { btn, panel };
+  }
+
   function buildCityWaterStrip(active, upcoming) {
     const s = active[0] || upcoming[0];
     if (!s) return null;
@@ -685,25 +727,26 @@
 
     const secLabel = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
     const title = isLive
-      ? `الضخ الآن في: ${s.nb}${secLabel}`
-      : `الدور القادم في جيرود: ${s.nb}${secLabel}`;
+      ? `الضخ الآن: ${s.nb}${secLabel}`
+      : `الدور القادم: ${s.nb}${secLabel}`;
 
-    const detailParts = [
-      isLive
-        ? `مستمرة حتى الساعة ${humanClock(s.endRaw, true)}`
-        : fmtWaterSentence(s.startEpoch)
-    ];
+    const nextSlot = isLive ? upcoming[0] : upcoming[1];
     const { nextSection } = getActiveSectionInfo(active);
-    if (isLive && nextSection) {
-      detailParts.push(`القسم التالي: ${nextSection}`);
+    let secondLine = '';
+    if (nextSlot) {
+      const nextSecTag = nextSlot.sections.length ? ` (${nextSlot.sections.join(' · ')})` : '';
+      secondLine = `التالي: ${nextSlot.nb}${nextSecTag}`;
+    } else if (isLive && nextSection) {
+      secondLine = `التالي: ${nextSection}`;
+    } else if (!isLive) {
+      secondLine = fmtShortWaterTime(s.startEpoch);
     }
 
     const body = create('div', 'city-strip-body');
-    body.append(
-      create('span', 'city-strip-title', title),
-      document.createTextNode('\n'),
-      create('span', 'city-strip-sub', detailParts.join(' · '))
-    );
+    body.append(create('span', 'city-strip-title', title));
+    if (secondLine) {
+      body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', secondLine));
+    }
     strip.append(marker, body);
     return strip;
   }
@@ -721,50 +764,62 @@
     const myActive = active.find((s) => slotMatchesSection(s, targetSec));
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
     const { nextSection } = getActiveSectionInfo(active);
-    const isNextInTurn = !myActive && !!nextSection && nextSection === targetSec;
+    const nextSlot = upcoming[0];
+    const isNextInTurn = !myActive && (
+      (nextSlot && slotMatchesSection(nextSlot, targetSec)) ||
+      (!nextSlot && !!nextSection && nextSection === targetSec)
+    );
+
     const box = create('div', 'my-water-box');
+    const nbsToggle = createSectionNbsToggle(targetSec);
+
+    const buildHead = (eyebrowText) => {
+      const head = create('div', 'water-box-head');
+      head.append(create('p', 'water-eyebrow', eyebrowText));
+      if (nbsToggle) head.append(nbsToggle.btn);
+      return head;
+    };
 
     if (myActive) {
+      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
+        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
       box.classList.add('is-live');
       box.append(
-        create('p', 'water-eyebrow', `${targetSec} · يضخ الآن`),
-        document.createTextNode('\n'),
-        iconLabel('div', 'big-time is-live-text', 'live', `المياه تضخ في قسمك الآن — الحي: ${myActive.nb}`),
-        document.createTextNode('\n'),
-        create('p', 'water-date', `مستمرة حتى الساعة ${endStr} · بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
+        buildHead(`قسمك الآن · ${targetSec}`),
+        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
+        create('p', 'water-date', `من ${startStr} حتى ${endStr}`)
       );
     } else if (myUpcoming) {
-      const startText = fmtWaterSentence(myUpcoming.startEpoch);
-      const endPart = Number.isFinite(myUpcoming.endEpoch) ? ` · حتى ${humanClock(myUpcoming.endRaw, true)}` : '';
+      const whenShort = fmtShortWaterTime(myUpcoming.startEpoch);
       if (isNextInTurn) {
-        box.append(create('span', 'next-badge', 'قسمك هو التالي في الدور'), document.createTextNode('\n'));
+        box.append(create('span', 'next-badge', 'التالي في الدور'));
       }
       box.append(
-        create('p', 'water-eyebrow', `موعد قسمك القادم (${targetSec}) — الحي: ${myUpcoming.nb}`),
-        document.createTextNode('\n'),
-        create('div', 'big-time', fmtRelative(myUpcoming.startEpoch)),
-        document.createTextNode('\n'),
-        create('p', 'water-date', `${startText}${endPart}`)
+        buildHead(`قسمك القادم · ${targetSec}`),
+        create('div', 'big-time', whenShort),
+        create('p', 'water-date', `${myUpcoming.nb} · ${fmtRelative(myUpcoming.startEpoch)}`)
       );
     } else if (isNextInTurn) {
       box.append(
-        create('span', 'next-badge', 'قسمك هو التالي في الدور'),
-        document.createTextNode('\n'),
-        create('p', 'water-eyebrow', `${targetSec}`),
-        document.createTextNode('\n'),
-        create('p', 'water-date', `أحياء قسمك: ${formatSectionSummary(targetSec, 3)}`)
+        create('span', 'next-badge', 'التالي في الدور'),
+        buildHead(targetSec),
+        create('p', 'water-date', 'قسمك هو التالي بعد انتهاء الدور الحالي')
       );
     } else {
       box.classList.add('is-idle');
       box.append(
-        create('p', 'muted water-not-turn', `دور المياه ليس لـ ${targetSec} حالياً`),
-        document.createTextNode('\n'),
-        create('p', 'muted', `أحياء القسم: ${formatSectionSummary(targetSec, 3)}`)
+        buildHead(targetSec),
+        create('p', 'muted water-not-turn', 'دور المياه ليس لقسمك حالياً')
       );
     }
+
+    if (nbsToggle) box.append(nbsToggle.panel);
     container.append(box);
   }
+
+ 
 
    function renderWaterDetail(container, sectionName) {
     if (!container) return;
