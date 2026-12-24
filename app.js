@@ -881,17 +881,33 @@
     cardHead.append(create('h4', '', targetSec));
     if (nbsToggle) cardHead.append(nbsToggle.btn);
     myCard.append(cardHead);
-
     if (myActive) {
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
-      myCard.append(
-        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
-        create('p', 'water-date', `من ${startStr} حتى ${endStr}`)
-      );
-    } else if (myUpcoming) {
+      const remLabel = Number.isFinite(myActive.endEpoch) ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ') : '';
+      const prog = buildSectionProgress(targetSec, myActive);
+
+      myCard.append(iconLabel('div', 'big-time is-live-text', 'live', myActive.nb));
+
+      if (prog) {
+        myCard.append(prog.wrap);
+        const statusParts = [`من ${startStr} حتى ${endStr}`];
+        if (remLabel) statusParts.push(remLabel);
+        if (prog.totalNbs > 1) statusParts.push(`إنجاز القسم ${prog.pct}%`);
+        myCard.append(create('p', 'water-date', statusParts.join(' · ')));
+      } else {
+        myCard.append(create('p', 'water-date', `من ${startStr} حتى ${endStr}`));
+      }
+
+      if (myUpcoming) {
+        myCard.append(create('p', 'water-next-in-sec', `ثم: ${myUpcoming.nb} · ${fmtShortWaterTime(myUpcoming.startEpoch)}`));
+      }
+    }
+
+
+     else if (myUpcoming) {
       if (isNextInTurn) {
         myCard.append(create('span', 'next-badge', 'التالي في الدور'));
       }
