@@ -1485,15 +1485,39 @@ button, a {
   transform: scale(0.96);
 }
 .nb-item {
-  min-height: 56px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--water) 24%, var(--line));
   background: var(--water-bg);
-  color: var(--water);
-  font-weight: 650;
-  font-size: calc(16px * var(--fs-scale));
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: start;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
 }
+.nb-item:active {
+  transform: scale(0.985);
+}
+.nb-item.is-selected {
+  border: 2px solid var(--water);
+}
+.nb-item-title {
+  font-size: calc(17px * var(--fs-scale));
+  font-weight: 800;
+  color: var(--water);
+  line-height: 1.4;
+}
+.nb-item-sub {
+  font-size: calc(13.5px * var(--fs-scale));
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 .dialog-content h2 {
   line-height: 1.45;
   margin: 0 0 10px;
