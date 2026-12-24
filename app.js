@@ -439,8 +439,8 @@
     return nbSaved() || SECTIONS_ORDER[0] || '';
   }
 
-   function openPicker(first) {
-    if ($('nb-sheet') || !state.neighborhoods.length) return;
+  function openPicker(first) {
+    if ($('nb-sheet')) return;
     const normAr = (s) =>
       norm(s)
         .replace(/[أإآ]/g, 'ا')
@@ -455,8 +455,8 @@
     const card = create('div', 'nb-card');
     const input = create('input', 'field');
     input.type = 'search';
-    input.placeholder = 'اكتب اسم حارتك أو حيك...';
-    input.setAttribute('aria-label', 'ابحث عن حيك');
+    input.placeholder = 'ابحث باسم حيك أو رقم القسم...';
+    input.setAttribute('aria-label', 'ابحث باسم حيك أو رقم القسم');
     input.autocomplete = 'off';
     const list = create('div', 'nb-list');
     document.body.classList.add('nb-modal-open');
@@ -479,21 +479,37 @@
       wrap.remove();
     };
 
+    const currentSec = nbSaved();
+
     const paint = () => {
       const q = normAr(input.value);
-      const hits = state.neighborhoods
-        .filter((n) => !q || normAr(n).includes(q))
-        .sort((a, b) => normAr(a).localeCompare(normAr(b), 'ar'));
-      list.replaceChildren();
+      const hits = SECTIONS_ORDER
+        .map((sec) => {
+          const nbs = state.sectionNeighborhoods[sec] || [];
+          const matchedNbs = q ? nbs.filter((nb) => normAr(nb).includes(q)) : [];
+          const secMatches = !q || normAr(sec).includes(q);
+          return { sec, nbs, matchedNbs, visible: secMatches || matchedNbs.length > 0 };
+        })
+        .filter((item) => item.visible);
 
- 
-      if (!hits.length) list.append(create('p', 'muted', 'لا يوجد حي بهذا الاسم.'));
-      hits.forEach((n) => {
-        const b = create('button', 'nb-item', n);
+      list.replaceChildren();
+      if (!hits.length) {
+        list.append(create('p', 'muted', 'لا يوجد قسم أو حي مطابق لبحثك.'));
+        return;
+      }
+
+      hits.forEach(({ sec, matchedNbs }) => {
+        const b = create('button', `nb-item${currentSec === sec ? ' is-selected' : ''}`);
         b.type = 'button';
+        const title = create('span', 'nb-item-title', sec);
+        const subText = matchedNbs.length && !normAr(sec).includes(q)
+          ? `يتضمن: ${matchedNbs.join('، ')}`
+          : formatSectionSummary(sec, 3);
+        const sub = create('span', 'nb-item-sub', subText);
+        b.append(title, sub);
         b.addEventListener('click', () => {
-          const firstTime = !localStorage.getItem('jeroud-neighborhood');
-          localStorage.setItem('jeroud-neighborhood', n);
+          const firstTime = !nbSaved();
+          try { localStorage.setItem('jeroud-neighborhood', sec); } catch {}
           closeSheet();
           renderAll();
           if (firstTime) document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
@@ -504,8 +520,8 @@
 
     input.addEventListener('input', paint);
     paint();
-       const head = create('div', 'nb-card-head');
-    head.append(create('h2', '', first ? 'اختر حيك' : 'تغيير الحي'));
+    const head = create('div', 'nb-card-head');
+    head.append(create('h2', '', first ? 'اختر قسمك' : 'تغيير القسم'));
     if (first) {
       const skipBtn = create('button', 'nb-skip-btn', 'تخطي');
       skipBtn.type = 'button';
@@ -533,7 +549,6 @@
     input.focus();
   }
 
-  
   function create(tag, cls, content) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
