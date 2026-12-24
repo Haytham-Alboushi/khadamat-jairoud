@@ -171,11 +171,10 @@
     ].join('\n');
   }
 
-   function isCardEmpty(el) {
+  function isCardEmpty(el) {
     if (!el || el.querySelector('.skeleton-loader, .empty-state')) return true;
     let txt = (el.innerText || '').trim();
 
-    // 1. بطاقات الصيدليات: غياب الهاتف أو العنوان أو الحي لا يعني أن البطاقة فارغة
     if (el.closest(PHARMACY_BOXES)) {
       txt = extractLines(el)
         .filter((l) => !(/(هاتف|موبايل|العنوان|الحي)/.test(l) && NO_DATA_PATTERN.test(l)))
@@ -183,22 +182,49 @@
       txt = toLatinDigits(txt);
     }
 
-    // 2. بطاقة المياه في الصفحة الرئيسية فقط (#home-water):
-    // إذا كان هناك ضخ نشط أو دور قادم في المدينة، لا نعتبر البطاقة فارغة بسبب عبارة "ليس لحيك حالياً"
     const isHomeWater = el.id === 'home-water' || Boolean(el.closest('#home-water'));
     if (isHomeWater) {
       txt = extractLines(el)
-        .filter((l) => !/ليس لحيك/.test(l))
+        .filter((l) => !/(ليس لحيك|ليس لقسمك|ليس لـ)/.test(l))
         .join('\n');
     }
 
     if (!txt || NO_DATA_PATTERN.test(txt) || !/\d/.test(txt)) return true;
 
-    // 3. التحقق الصارم لكل أقسام المياه (الرئيسية والتفصيلية): يجب وجود وقت ضخ فعلي
     const isAnyWater = isHomeWater || el.id === 'water-detail' || Boolean(el.closest('#water-detail'));
     if (isAnyWater && !TIME_PATTERN.test(txt)) return true;
 
     return false;
+  }
+
+  function formatWaterShareMessage(lines) {
+    const clean = [];
+    const activeHead = lines.find((l) => /^الضخ الآن\s*:/.test(l));
+    const nextHead = lines.find((l) => /^التالي\s*:/.test(l));
+    const rangeLine = lines.find((l) => /^من\s+\d/.test(l));
+    const remLine = lines.find((l) => /^متبقي\s+/.test(l));
+    const thenLine = lines.find((l) => /^ثم\s*:/.test(l));
+
+    if (activeHead) {
+      clean.push(activeHead.replace(/^الضخ الآن\s*:/, 'دور المياه الآن:'));
+      if (rangeLine) clean.push(rangeLine);
+      if (remLine) clean.push(remLine);
+      if (thenLine) {
+        clean.push(thenLine.replace(/^ثم\s*:/, 'الدور التالي:'));
+      } else if (nextHead && !/^التالي\s*:\s*القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)$/.test(nextHead)) {
+        clean.push(nextHead.replace(/^التالي\s*:/, 'الدور التالي:'));
+      }
+      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
+    }
+
+    const fallback = lines
+      .filter(
+        (l) => !/(ليس لحيك|ليس لقسمك|ليس لـ|أحياء القسم|قسمك هو التالي)/.test(l) &&
+               !/^القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)$/.test(l)
+      )
+      .map((l) => l.replace(/^التالي\s*:/, 'الدور التالي:'));
+    if (!fallback.length) return '';
+    return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', fallback);
   }
 
   function formatCardMessage(card) {
@@ -212,33 +238,20 @@
       emergencyPhone = telLink.getAttribute('href').replace(/^tel:/i, '').trim();
     }
 
-    clone.querySelectorAll('.item-actions, .wa-share-btn, button, a, .badge').forEach((el) => el.remove());
+    clone.querySelectorAll('.item-actions, .wa-share-btn, button, a, .badge, .water-progress-wrap, .water-nbs-panel').forEach((el) => el.remove());
 
-    let lines = extractLines(clone);
-
+    const lines = extractLines(clone);
     const isHomeWater = card.id === 'home-water' || Boolean(card.closest('#home-water'));
     const isWater = isHomeWater || card.id === 'water-detail' || Boolean(card.closest('#water-detail'));
 
-    if (isHomeWater) {
-      // استبعاد عبارة "ليس لحيك حالياً" والاحتفاظ بمعلومة الضخ الفعلية
-      lines = lines.filter((l) => !/ليس لحيك/.test(l));
-
-      // إذا كان الضخ في حي المستخدم نفسه، نذكر اسم حيه في الرسالة بوضوح
-      const isMyTurn = lines.some((l) => /في حيك/.test(l));
-      const myNb = document.getElementById('home-nb-name')?.textContent?.trim();
-      if (isMyTurn && myNb && !/لم يُحدَّد/.test(myNb)) {
-        lines.unshift(`🏘️ الحي: ${myNb}`);
-      }
-    }
-
+    if (isWater) return formatWaterShareMessage(lines);
     if (!lines.length) return '';
 
     if (emergencyPhone && !lines.some((l) => l.includes(emergencyPhone))) {
       lines.push(`الهاتف: ${emergencyPhone}`);
     }
 
-    const header = isWater ? '💧 *مواعيد المياه - خدمات جيرود*' : '📌 *خدمات جيرود*';
-    return wrapMessage(header, lines);
+    return wrapMessage('📌 *خدمات جيرود*', lines);
   }
 
   function openWhatsApp(message) {
