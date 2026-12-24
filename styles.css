@@ -1486,24 +1486,37 @@ button, a {
 }
 .nb-item {
   width: 100%;
-  min-height: 60px;
-  padding: 13px 16px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--water) 24%, var(--line));
   background: var(--water-bg);
   color: var(--text);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  text-align: start;
-  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
-}
-.nb-item:active {
-  transform: scale(0.985);
+  overflow: hidden;
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 .nb-item.is-selected {
   border: 2px solid var(--water);
+}
+.nb-item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nb-item-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: start;
+}
+.nb-item-select:active {
+  opacity: 0.78;
 }
 .nb-item-title {
   font-size: calc(17px * var(--fs-scale));
@@ -1516,6 +1529,67 @@ button, a {
   font-weight: 600;
   color: var(--muted);
   line-height: 1.5;
+}
+.nb-toggle-btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  margin-inline-end: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--water) 32%, var(--line));
+  background: var(--surface);
+  color: var(--water);
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 750;
+  white-space: nowrap;
+}
+.nb-item-drawer {
+  padding: 10px 14px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--water) 18%, var(--line));
+  background: color-mix(in srgb, var(--surface) 75%, var(--water-bg));
+  color: var(--text);
+  font-size: calc(14px * var(--fs-scale));
+  font-weight: 600;
+  line-height: 1.7;
+}
+.nb-item-drawer[hidden] {
+  display: none !important;
+}
+.water-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.water-box-head .water-eyebrow {
+  margin: 0;
+}
+.water-nbs-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--water) 30%, var(--line));
+  background: color-mix(in srgb, var(--water) 9%, var(--surface));
+  color: var(--water);
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 750;
+  white-space: nowrap;
+}
+.water-nbs-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--water) 20%, var(--line));
+  background: color-mix(in srgb, var(--water) 5%, var(--surface));
+  color: var(--text);
+  font-size: calc(14px * var(--fs-scale));
+  font-weight: 600;
+  line-height: 1.7;
+}
+.water-nbs-panel[hidden] {
+  display: none !important;
 }
 
 .dialog-content h2 {
