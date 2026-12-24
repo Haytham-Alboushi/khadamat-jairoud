@@ -25,10 +25,9 @@
     '#emergency-list .item-card'
   ].join(', ');
 
-  const NO_DATA_PATTERN = /(لا يوجد|لا توجد|لا تتوفر|لم يُحدد|لم يحدد|لم يتم تحديد|غير مسجل|غير مجدول|ليس لحيك)/i;
+   const NO_DATA_PATTERN = /(لا يوجد|لا توجد|لا تتوفر|لم يُحدد|لم يحدد|لم يتم تحديد|غير مسجل|غير مجدول|ليس لحيك|ليس لقسمك|ليس لـ)/i;
   const TIME_PATTERN = /(\d{1,2}:\d{2}|صباحاً|صباحا|مساءً|مساء|ظهراً|ليلاً|منتصف الليل)/;
   const PHONE_PATTERN = /(الهاتف|هاتف|موبايل|09\d{7,}|011\d{6,})/i;
-
   const PHARMACY_BOXES = '#pharmacy-list, #home-pharmacies';
   const INLINE_TAGS = /^(B|STRONG|EM|I|U|BDI|BDO|MARK)$/;
 
