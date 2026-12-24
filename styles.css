@@ -1593,6 +1593,31 @@ button, a {
 .water-nbs-panel[hidden] {
   display: none !important;
 }
+.water-progress-wrap {
+  margin-top: 10px;
+}
+.water-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pharm) 16%, var(--surface));
+  overflow: hidden;
+}
+.water-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pharm);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.water-next-in-sec {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed color-mix(in srgb, var(--pharm) 25%, var(--line));
+  color: var(--muted);
+  font-size: calc(13.5px * var(--fs-scale));
+  font-weight: 650;
+  line-height: 1.55;
+}
 
 .dialog-content h2 {
   line-height: 1.45;
