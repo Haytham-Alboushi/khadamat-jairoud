@@ -819,8 +819,6 @@
     container.append(box);
   }
 
- 
-
    function renderWaterDetail(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
@@ -834,37 +832,42 @@
     const myCard = create('div', 'item-card water-my-card');
     const myActive = active.find((s) => slotMatchesSection(s, targetSec));
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
-    const isNextInTurn = !myActive && !!nextSection && nextSection === targetSec;
+    const nextSlot = upcoming[0];
+    const isNextInTurn = !myActive && (
+      (nextSlot && slotMatchesSection(nextSlot, targetSec)) ||
+      (!nextSlot && !!nextSection && nextSection === targetSec)
+    );
 
-    myCard.append(create('h4', '', targetSec));
-    const myNbsList = state.sectionNeighborhoods[targetSec] || [];
-    if (myNbsList.length) {
-      myCard.append(create('p', 'muted', `أحياء القسم: ${myNbsList.join('، ')}`));
-    }
+    const nbsToggle = createSectionNbsToggle(targetSec);
+    const cardHead = create('div', 'water-box-head');
+    cardHead.append(create('h4', '', targetSec));
+    if (nbsToggle) cardHead.append(nbsToggle.btn);
+    myCard.append(cardHead);
 
     if (myActive) {
+      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
+        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
       myCard.append(
-        iconLabel('div', 'big-time is-live-text', 'live', `المياه تضخ في قسمك الآن — الحي: ${myActive.nb}`),
-        create('p', 'water-date', `مستمرة حتى الساعة ${endStr} · بدأت ${fmtWaterSentence(myActive.startEpoch)}`)
+        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
+        create('p', 'water-date', `من ${startStr} حتى ${endStr}`)
       );
     } else if (myUpcoming) {
-      const rangeText = Number.isFinite(myUpcoming.endEpoch)
-        ? `${fmtWaterSentence(myUpcoming.startEpoch)} (حتى الساعة ${humanClock(myUpcoming.endRaw, true)})`
-        : fmtWaterSentence(myUpcoming.startEpoch);
       if (isNextInTurn) {
-        myCard.append(create('span', 'next-badge', 'قسمك هو التالي في الدور'));
+        myCard.append(create('span', 'next-badge', 'التالي في الدور'));
       }
       myCard.append(
-        create('p', 'water-label', `موعد الضخ القادم — الحي: ${myUpcoming.nb}`),
-        create('div', 'big-time', rangeText),
-        create('p', 'water-date', fmtRelative(myUpcoming.startEpoch))
+        create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
+        create('p', 'water-date', `${myUpcoming.nb} · ${fmtRelative(myUpcoming.startEpoch)}`)
       );
     } else if (isNextInTurn) {
-      myCard.append(create('span', 'next-badge', 'قسمك هو التالي في الدور'));
+      myCard.append(create('span', 'next-badge', 'التالي في الدور'));
     } else {
       myCard.append(create('p', 'muted', 'دور المياه ليس لقسمك حالياً'));
     }
+
+    if (nbsToggle) myCard.append(nbsToggle.panel);
     mySec.append(myCard);
     container.append(mySec);
 
@@ -879,7 +882,7 @@
         dot.setAttribute('aria-hidden', 'true');
         const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
         head.append(dot, document.createTextNode(`${s.nb}${secTag}`));
-        card.append(head, create('p', '', `المياه تضخ الآن حتى الساعة ${humanClock(s.endRaw, true)}`));
+        card.append(head, create('p', '', `مستمرة حتى الساعة ${humanClock(s.endRaw, true)}`));
         liveList.append(card);
       });
       liveSec.append(liveList);
@@ -894,10 +897,8 @@
         const card = create('article', 'item-card');
         const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
         card.append(create('h4', '', `${s.nb}${secTag}`));
-        const endPart = Number.isFinite(s.endEpoch) ? ` (حتى ${humanClock(s.endRaw, true)})` : '';
         card.append(
-          create('p', '', `موعد الضخ: ${fmtWaterSentence(s.startEpoch)}${endPart}`),
-          create('p', 'muted', fmtRelative(s.startEpoch))
+          create('p', '', `${fmtShortWaterTime(s.startEpoch)} · ${fmtRelative(s.startEpoch)}`)
         );
         upcList.append(card);
       });
@@ -906,7 +907,7 @@
     }
 
     const otherSec = create('div', 'water-detail-section');
-    otherSec.append(iconLabel('h4', 'water-sec-title', 'neighborhood', 'أقسام المياه في جيرود (1 ← 6)'));
+    otherSec.append(iconLabel('h4', 'water-sec-title', 'neighborhood', 'أقسام المياه في جيرود'));
     const searchInput = create('input', 'field water-search-input');
     searchInput.type = 'search';
     searchInput.placeholder = 'ابحث باسم الحي أو القسم...';
@@ -940,7 +941,7 @@
         const head = create('h4', '', sec);
         if (sec === targetSec) {
           head.append(create('span', 'live-badge', 'قسمك'));
-        } else if (sec === nextSection) {
+        } else if ((nextSlot && slotMatchesSection(nextSlot, sec)) || (!nextSlot && sec === nextSection)) {
           head.append(create('span', 'next-badge', 'التالي في الدور'));
         }
         card.append(head);
@@ -953,8 +954,7 @@
         if (act) {
           card.append(iconLabel('p', '', 'live', `يضخ الآن (${act.nb}) حتى الساعة ${humanClock(act.endRaw, true)}`));
         } else if (upc) {
-          const endPart = Number.isFinite(upc.endEpoch) ? ` (حتى ${humanClock(upc.endRaw, true)})` : '';
-          card.append(create('p', '', `الموعد القادم (${upc.nb}): ${fmtWaterSentence(upc.startEpoch)}${endPart}`));
+          card.append(create('p', '', `الموعد القادم (${upc.nb}): ${fmtShortWaterTime(upc.startEpoch)}`));
         }
         otherList.append(card);
       });
@@ -968,6 +968,7 @@
     otherSec.append(searchInput, otherList);
     container.append(otherSec);
   }
+
 
   /* 6. قسم الصيدليات المناوبة (Pharmacies Rendering & Sharing) */
   function getPharmacyTimes(r) {
