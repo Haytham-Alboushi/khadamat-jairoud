@@ -2,6 +2,14 @@
   'use strict';
   /* 1. الثوابت والحالة العامة (Constants & State) */
   const ALERTS_TAB = 'تنبيهات';
+  const SECTIONS_ORDER = [
+    'القسم الأول',
+    'القسم الثاني',
+    'القسم الثالث',
+    'القسم الرابع',
+    'القسم الخامس',
+    'القسم السادس'
+  ];
   const SHIFT_LABELS = { morning: 'مناوبة صباحية', evening: 'مناوبة مسائية', night: 'مناوبة ليلية' };
   const CFG = window.APP_CONFIG;
   const $ = (id) => document.getElementById(id);
@@ -10,6 +18,8 @@
     data: {},
     settings: { ...DEFAULT_SETTINGS },
     neighborhoods: [],
+    neighborhoodRows: [],
+    sectionNeighborhoods: {},
     pharmacyRows: [],
     emergencyRows: [],
     ads: [],
