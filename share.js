@@ -281,6 +281,11 @@
     a.remove();
   }
 
+  const COPY_ICON =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>' +
+    '</svg>';
+
   function addBtnToElement(container) {
     if (!container || container.querySelector('.wa-share-btn, .share-link')) return;
     if (isCardEmpty(container)) return;
@@ -303,7 +308,24 @@
       if (msg) openWhatsApp(msg);
     });
 
-    actions.appendChild(btn);
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'secondary-button copy-share-btn';
+    copyBtn.innerHTML = `${COPY_ICON}<span>نسخ</span>`;
+    copyBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const msg = formatCardMessage(container);
+      if (!msg) return;
+      try {
+        await navigator.clipboard.writeText(msg);
+        const label = copyBtn.querySelector('span');
+        if (label) label.textContent = 'تم النسخ ✓';
+        setTimeout(() => { if (label) label.textContent = 'نسخ'; }, 1800);
+      } catch {}
+    });
+
+    actions.append(btn, copyBtn);
   }
 
   function attachShareButtons() {
