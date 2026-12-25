@@ -1640,30 +1640,24 @@ button, a {
   justify-content: center;
   gap: 6px;
 }
-#home-water .pharmacy-card .pharmacy-time-range {
-  display: grid !important;
-  gap: 5px !important;
-  margin: 10px 0 !important;
-  padding: 11px 13px !important;
-  border-radius: 12px !important;
-  border: 1px solid color-mix(in srgb, var(--pharm) 24%, var(--line)) !important;
-  background: color-mix(in srgb, var(--pharm) 8%, var(--surface)) !important;
-  color: var(--text) !important;
+.city-progress-box {
+  margin-top: 10px;
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
-#home-water .pharmacy-card .pharmacy-time-range > span {
-  font-size: calc(20px * var(--fs-scale)) !important;
-  font-weight: 650 !important;
-  color: var(--text) !important;
-  line-height: 1.65 !important;
-}
-.city-progress-row {
+.city-progress-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin: 6px 0 4px;
+  margin-bottom: 5px;
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 750;
+  color: color-mix(in srgb, var(--pharm) 65%, var(--text));
 }
 .water-progress-track {
-  flex: 1 1 auto;
+  width: 100%;
   height: 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--pharm) 18%, var(--surface));
@@ -1676,26 +1670,21 @@ button, a {
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .water-progress-pct {
-  flex: 0 0 auto;
-  font-size: calc(12.5px * var(--fs-scale));
   font-weight: 800;
-  color: color-mix(in srgb, var(--pharm) 68%, var(--text));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.water-nbs-panel {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--water) 20%, var(--line));
-  background: color-mix(in srgb, var(--water) 5%, var(--surface));
-  color: var(--text);
-  font-size: calc(14px * var(--fs-scale));
-  font-weight: 600;
-  line-height: 1.7;
+.city-progress-box.is-ending .water-progress-fill {
+  background: var(--warn, #d97706);
 }
-.water-nbs-panel[hidden] {
-  display: none !important;
+.city-progress-box.is-ending .city-progress-head {
+  color: var(--warn, #d97706);
+}
+.copy-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .dialog-content h2 {
