@@ -748,40 +748,7 @@
     wrap.append(head, track);
     return { wrap, pct };
   }
-  function buildCityWaterStrip(active, upcoming) {
-    const s = active[0] || upcoming[0];
-    if (!s) return null;
-    const isLive = active.length > 0;
-    const strip = create('div', 'city-water-strip');
-
-    let marker;
-    if (isLive) {
-      strip.classList.add('is-live');
-      marker = create('span', 'live-dot');
-      marker.setAttribute('aria-hidden', 'true');
-    } else {
-      marker = icon('water', 'city-strip-icon');
-    }
-
-    const secLabel = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
-    const title = isLive
-      ? `الضخ الآن: ${s.nb}${secLabel}`
-      : `الدور القادم: ${s.nb}${secLabel}`;
-
-    const body = create('div', 'city-strip-body');
-    body.append(create('span', 'city-strip-title', title));
-
-    if (isLive) {
-      const prog = buildSectionProgress(s.sections[0] || '', s);
-      if (prog) body.append(prog.wrap);
-    } else {
-      body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', fmtShortWaterTime(s.startEpoch)));
-    }
-
-    strip.append(marker, body);
-    return strip;
-  }
-  function renderHomeWater(container, sectionName) {
+   function renderHomeWater(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const targetSec = text(sectionName);
@@ -790,30 +757,13 @@
 
     const myActive = active.find((s) => slotMatchesSection(s, targetSec));
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
-
-    if (!myActive) {
-      const strip = buildCityWaterStrip(active, upcoming);
-      if (strip) container.append(strip, document.createTextNode('\n'));
-    }
-
     const card = create('article', 'item-card pharmacy-card');
-    const nbsToggle = createSectionNbsToggle(targetSec);
-
-    const line = (cls, iconName, label) => {
-      const el = iconLabel('p', cls, iconName, label);
-      el.firstChild.style.marginInlineEnd = '0.35em';
-      return el;
-    };
 
     if (myActive) {
       const head = create('h4', '');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
       head.append(dot, document.createTextNode(myActive.nb));
-      card.append(
-        head,
-        create('span', 'live-badge pharmacy-status', `يضخ الآن · ${targetSec}`)
-      );
 
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
@@ -823,52 +773,46 @@
         ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, ' · متبقي ')
         : '';
 
-      const timeBox = create('div', 'pharmacy-time-range');
-      timeBox.append(
-        create('span', '', `تبدأ: ${startStr}`),
-        document.createTextNode(' '),
-        create('span', '', `تنتهي: ${endStr}${remLabel}`)
+      card.append(
+        head,
+        create('span', 'live-badge pharmacy-status', `يضخ الآن · ${targetSec}`),
+        create('div', 'big-time is-live-text', `تنتهي ${endStr}`),
+        create('p', 'muted', `بدأت ${startStr}${remLabel}`)
       );
-      card.append(timeBox);
 
       const prog = buildSectionProgress(targetSec, myActive);
       if (prog) card.append(prog.wrap);
     } else if (myUpcoming) {
-      card.append(
-        create('h4', '', myUpcoming.nb),
-        create('span', 'next-badge pharmacy-status', `الدور القادم · ${targetSec}`),
-        line('pharmacy-date', 'calendar', `${fmtShortWaterTime(myUpcoming.startEpoch)} (${fmtRelative(myUpcoming.startEpoch)})`)
-      );
-
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myUpcoming.startEpoch)), false);
-      const endStr = myUpcoming.endRaw ? humanClock(myUpcoming.endRaw, true) : '';
+      const endStr = myUpcoming.endRaw ? ` · تنتهي ${humanClock(myUpcoming.endRaw, true)}` : '';
 
-      const timeBox = create('div', 'pharmacy-time-range');
-      timeBox.append(create('span', '', `تبدأ: ${startStr}`));
-      if (endStr) {
-        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${endStr}`));
-      }
-      card.append(timeBox);
+      card.append(
+        create('h4', '', myUpcoming.nb),
+        create('span', 'next-badge pharmacy-status', `موعد قسمك القادم · ${targetSec}`),
+        create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
+        create('p', 'muted', `تبدأ ${startStr}${endStr} (${fmtRelative(myUpcoming.startEpoch)})`)
+      );
     } else {
       card.append(
         create('h4', '', targetSec),
-        create('p', 'muted', 'دور المياه ليس لقسمك حالياً')
+        create('p', 'muted', 'لا يوجد ضخ لقسمك حالياً')
       );
-    }
 
-    if (nbsToggle) {
-      card.append(nbsToggle.panel);
-      const actions = create('div', 'item-actions');
-      nbsToggle.btn.className = 'secondary-button';
-      actions.append(nbsToggle.btn);
-      card.append(actions);
+      const cityNow = active[0];
+      const cityNext = upcoming[0];
+      if (cityNow) {
+        const secTag = cityNow.sections.length ? ` (${cityNow.sections[0]})` : '';
+        card.append(create('p', 'water-date', `تضخ الآن في: ${cityNow.nb}${secTag}`));
+      } else if (cityNext) {
+        const secTag = cityNext.sections.length ? ` (${cityNext.sections[0]})` : '';
+        card.append(create('p', 'water-date', `الدور القادم: ${cityNext.nb}${secTag} · ${fmtShortWaterTime(cityNext.startEpoch)}`));
+      }
     }
 
     container.append(card);
   }
-
 
   function renderWaterDetail(container, sectionName) {
     if (!container) return;
