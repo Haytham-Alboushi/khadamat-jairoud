@@ -809,19 +809,23 @@
 
         const secName = cityNow.sections[0] || '';
         const badgeText = secName ? `تضخ الآن · ${secName}` : 'تضخ الآن';
-
         const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
           timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
         }).format(new Date(cityNow.startEpoch)), false);
         const endStr = cityNow.endRaw ? humanClock(cityNow.endRaw, true) : '';
-        const timeLine = endStr ? `من ${startStr} حتى ${endStr}` : `بدأت ${startStr}`;
 
         card.append(
           head,
-          create('span', 'live-badge pharmacy-status', badgeText),
-          create('p', 'muted', timeLine)
+          create('span', 'live-badge pharmacy-status', badgeText)
         );
 
+        const timeBox = create('div', 'pharmacy-time-range');
+        timeBox.append(create('span', '', `تبدأ: ${startStr}`));
+        if (endStr) {
+          timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${endStr}`));
+        }
+        card.append(timeBox);
+        
         const prog = buildSectionProgress(secName, cityNow);
         if (prog) card.append(prog.wrap);
       } else if (cityNext) {
