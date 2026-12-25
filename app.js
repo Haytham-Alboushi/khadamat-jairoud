@@ -731,8 +731,8 @@
     const wrap = create('div', `city-progress-box${isEndingSoon ? ' is-ending' : ''}`);
     const head = create('div', 'city-progress-head');
 
-    head.append(
-      create('span', '', sectionName ? `تقدم دورة ${sectionName} الكاملة` : 'تقدم دورة القسم النشط'),
+      head.append(
+      create('span', '', sectionName ? `تقدم ${sectionName}` : 'تقدم القسم النشط'),
       create('span', 'water-progress-pct', `${pct}%`)
     );
 
