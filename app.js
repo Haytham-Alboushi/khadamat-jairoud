@@ -860,7 +860,6 @@
     container.append(card);
   }
 
-
   function renderWaterDetail(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
@@ -868,53 +867,77 @@
     const { active, upcoming } = getWaterSlots();
     container.replaceChildren();
 
+    const line = (cls, iconName, label) => {
+      const el = iconLabel('p', cls, iconName, label);
+      el.firstChild.style.marginInlineEnd = '0.35em';
+      return el;
+    };
+
+    const appendUnifiedTimeBlock = (card, slot, extraEndNote = '') => {
+      const [, startRaw = ''] = normalizeDigits(text(slot.r?.next_time)).split(/\s+/);
+      const endRaw = normalizeDigits(text(slot.r?.end_time));
+      const dateLabel = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
+        timeZone: CFG.TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long'
+      }).format(new Date(slot.startEpoch));
+      card.append(line('pharmacy-date', 'calendar', dateLabel));
+
+      const start = humanClock(startRaw, false);
+      const end = humanClock(endRaw, true);
+      const startParts = startRaw.split(':').map(Number);
+      const endParts = endRaw.split(':').map(Number);
+      const crossesMidnight =
+        startParts.length === 2 &&
+        endParts.length === 2 &&
+        !(endParts[0] === 0 && endParts[1] === 0) &&
+        endParts[0] * 60 + endParts[1] <= startParts[0] * 60 + startParts[1];
+      const nextDay = crossesMidnight && endParts[0] > 5 ? ' (اليوم التالي)' : '';
+
+      const timeBox = create('div', 'pharmacy-time-range');
+      timeBox.append(create('span', '', `تبدأ: ${start}`));
+      if (endRaw) {
+        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${end}${nextDay}${extraEndNote}`));
+      }
+      card.append(timeBox);
+    };
+
     const mySec = create('div', 'water-detail-section');
     mySec.append(iconLabel('h4', 'water-sec-title', 'location', `قسمك (${targetSec})`));
     const myCard = create('article', 'item-card pharmacy-card');
     const myActive = active.find((s) => slotMatchesSection(s, targetSec));
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
-
-    myCard.append(create('h4', '', targetSec));
     const myNbs = state.sectionNeighborhoods[targetSec] || [];
-    if (myNbs.length) {
-      myCard.append(create('p', 'muted', myNbs.join('، ')));
-    }
 
     if (myActive) {
-      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
-        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
-      }).format(new Date(myActive.startEpoch)), false);
-      const endStr = humanClock(myActive.endRaw, true);
+      const head = create('h4', '');
+      const dot = create('span', 'live-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      head.append(dot, document.createTextNode(myActive.nb));
+
+      const remMs = Number.isFinite(myActive.endEpoch) ? myActive.endEpoch - Date.now() : Infinity;
+      const isEndingSoon = remMs > 0 && remMs <= 15 * 60 * 1000;
       const remLabel = Number.isFinite(myActive.endEpoch)
         ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, ' · متبقي ')
         : '';
 
       myCard.append(
-        create('span', 'live-badge pharmacy-status', `دور المياه الآن · ${myActive.nb}`),
+        head,
+        create('span', 'live-badge pharmacy-status', isEndingSoon ? `تنتهي قريباً · ${targetSec}` : `دور المياه في ${targetSec}`)
       );
-      const timeBox = create('div', 'pharmacy-time-range');
-      timeBox.append(
-        create('span', '', `تبدأ: ${startStr}`),
-        document.createTextNode(' '),
-        create('span', '', `تنتهي: ${endStr}${remLabel}`)
-      );
-      card.append(timeBox
-      );
+      if (myNbs.length) myCard.append(create('p', 'muted', myNbs.join('، ')));
+      appendUnifiedTimeBlock(myCard, myActive, remLabel);
 
       const prog = buildSectionProgress(targetSec, myActive);
       if (prog) myCard.append(prog.wrap);
     } else if (myUpcoming) {
-      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
-        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
-      }).format(new Date(myUpcoming.startEpoch)), false);
-      const endStr = myUpcoming.endRaw ? ` · تنتهي ${humanClock(myUpcoming.endRaw, true)}` : '';
-
       myCard.append(
-        create('span', 'next-badge pharmacy-status', `موعد قسمك القادم · ${myUpcoming.nb}`),
-        create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
-        create('p', 'muted', `تبدأ ${startStr}${endStr} (${fmtRelative(myUpcoming.startEpoch)})`)
+        create('h4', '', myUpcoming.nb),
+        create('span', 'next-badge pharmacy-status', `موعد قسمك القادم · ${targetSec}`)
       );
+      if (myNbs.length) myCard.append(create('p', 'muted', myNbs.join('، ')));
+      appendUnifiedTimeBlock(myCard, myUpcoming);
     } else {
+      myCard.append(create('h4', '', targetSec));
+      if (myNbs.length) myCard.append(create('p', 'muted', myNbs.join('، ')));
       myCard.append(create('p', 'muted', 'لا يوجد دور مياه لقسمك حالياً'));
     }
 
@@ -930,13 +953,18 @@
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
-        const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
-        head.append(dot, document.createTextNode(`${s.nb}${secTag}`));
+        head.append(dot, document.createTextNode(s.nb));
+
+        const secName = s.sections[0] || '';
+        const badgeText = secName ? `دور المياه في ${secName}` : 'دور المياه الآن';
+
         card.append(
           head,
-          create('p', 'muted', `تنتهي الساعة ${humanClock(s.endRaw, true)}`)
+          create('span', 'live-badge pharmacy-status', badgeText)
         );
-        const prog = buildSectionProgress(s.sections[0] || '', s);
+        appendUnifiedTimeBlock(card, s);
+
+        const prog = buildSectionProgress(secName, s);
         if (prog) card.append(prog.wrap);
         liveList.append(card);
       });
@@ -949,12 +977,15 @@
       upcSec.append(iconLabel('h4', 'water-sec-title', 'clock', 'المواعيد القادمة'));
       const upcList = create('div', 'list');
       upcoming.forEach((s) => {
-        const card = create('article', 'item-card');
-        const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
+        const card = create('article', 'item-card pharmacy-card');
+        const secName = s.sections[0] || '';
+        const badgeText = secName ? `الدور القادم · ${secName}` : 'الدور القادم';
+
         card.append(
-          create('h4', '', `${s.nb}${secTag}`),
-          create('p', 'muted', `${fmtShortWaterTime(s.startEpoch)} · ${fmtRelative(s.startEpoch)}`)
+          create('h4', '', s.nb),
+          create('span', 'next-badge pharmacy-status', badgeText)
         );
+        appendUnifiedTimeBlock(card, s);
         upcList.append(card);
       });
       upcSec.append(upcList);
@@ -994,7 +1025,7 @@
       filtered.forEach((sec) => {
         const card = create('article', 'item-card');
         const act = active.find((s) => slotMatchesSection(s, sec));
-            const head = create('h4', '', sec);
+        const head = create('h4', '', sec);
         if (sec === targetSec) {
           head.append(document.createTextNode(' '), create('span', 'next-badge', 'قسمك'));
         }
@@ -1002,6 +1033,7 @@
           head.append(document.createTextNode(' '), create('span', 'live-badge', 'دور المياه الآن'));
         }
         card.append(head);
+
         const nbs = state.sectionNeighborhoods[sec] || [];
         card.append(create('p', 'muted', nbs.length ? nbs.join('، ') : 'لم تُضف أحياء بعد'));
         otherList.append(card);
@@ -1016,7 +1048,8 @@
     otherSec.append(searchInput, otherList);
     container.append(otherSec);
   }
- 
+
+
   /* 6. قسم الصيدليات المناوبة (Pharmacies Rendering & Sharing) */
   function getPharmacyTimes(r) {
     const d = safeDate(r.date);
