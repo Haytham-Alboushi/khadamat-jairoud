@@ -1640,24 +1640,21 @@ button, a {
   justify-content: center;
   gap: 6px;
 }
-#home-water .pharmacy-time-range {
-  display: grid;
-  gap: 5px;
-  margin: 10px 0;
-  padding: 11px 13px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--pharm) 24%, var(--line));
-  background: color-mix(in srgb, var(--pharm) 8%, var(--surface));
-  color: var(--text);
-  font-size: calc(20px * var(--fs-scale));
-  font-weight: 650;
-  line-height: 1.65;
+#home-water .pharmacy-card .pharmacy-time-range {
+  display: grid !important;
+  gap: 5px !important;
+  margin: 10px 0 !important;
+  padding: 11px 13px !important;
+  border-radius: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--pharm) 24%, var(--line)) !important;
+  background: color-mix(in srgb, var(--pharm) 8%, var(--surface)) !important;
+  color: var(--text) !important;
 }
-#home-water .pharmacy-time-range span {
-  font-size: inherit;
-  font-weight: inherit;
-  color: inherit;
-  line-height: inherit;
+#home-water .pharmacy-card .pharmacy-time-range > span {
+  font-size: calc(20px * var(--fs-scale)) !important;
+  font-weight: 650 !important;
+  color: var(--text) !important;
+  line-height: 1.65 !important;
 }
 .city-progress-row {
   display: flex;
