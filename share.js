@@ -202,8 +202,19 @@
     const endLine = lines.find((l) => /^تنتهي\s+/.test(l));
     const startLine = lines.find((l) => /^بدأت\s+/.test(l));
     const remLine = lines.find((l) => /^متبقي\s+/.test(l));
-    const cityNowLine = lines.find((l) => /^تضخ الآن في\s*:/.test(l));
+    const cityNowLine = lines.find((l) => /^تضخ الآن(?:\s+في)?\s*:/.test(l));
     const cityNextLine = lines.find((l) => /^الدور القادم\s*:/.test(l));
+
+    if (cityNowLine) {
+      clean.push(cityNowLine.replace(/^تضخ الآن(?:\s+في)?\s*:/, 'دور المياه الآن:'));
+      if (startLine && endLine) {
+        clean.push(`من ${startLine.replace(/^بدأت\s+/, '')} حتى ${endLine.replace(/^تنتهي\s+/, '')}`);
+      } else if (endLine) {
+        clean.push(endLine);
+      }
+      if (remLine) clean.push(remLine);
+      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
+    }
 
     if (endLine) {
       const hood = lines[0] && !/^القسم\s+/.test(lines[0]) ? lines[0] : '';
@@ -216,11 +227,6 @@
         clean.push(endLine);
       }
       if (remLine) clean.push(remLine);
-      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
-    }
-
-    if (cityNowLine) {
-      clean.push(cityNowLine.replace(/^تضخ الآن في\s*:/, 'دور المياه الآن:'));
       return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
     }
 
