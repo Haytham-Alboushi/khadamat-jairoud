@@ -727,8 +727,10 @@
     const elapsedMs = Math.max(0, Math.min(totalMs, Date.now() - startEpoch));
     const pct = Math.round((elapsedMs / totalMs) * 100);
 
-    const wrap = create('div', 'city-progress-box');
+       const isEndingSoon = Number.isFinite(activeSlot?.endEpoch) && (activeSlot.endEpoch - Date.now()) <= 15 * 60 * 1000 && (activeSlot.endEpoch - Date.now()) > 0;
+    const wrap = create('div', `city-progress-box${isEndingSoon ? ' is-ending' : ''}`);
     const head = create('div', 'city-progress-head');
+
     head.append(
       create('span', '', sectionName ? `تقدم دورة ${sectionName} الكاملة` : 'تقدم دورة القسم النشط'),
       create('span', 'water-progress-pct', `${pct}%`)
