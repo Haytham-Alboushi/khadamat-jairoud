@@ -944,11 +944,13 @@
     mySec.append(myCard);
     container.append(mySec);
 
-    if (active.length) {
+       const otherActive = active.filter((s) => !slotMatchesSection(s, targetSec));
+    if (otherActive.length) {
       const liveSec = create('div', 'water-detail-section');
       liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'دور المياه الحالي في جيرود'));
       const liveList = create('div', 'list');
-      active.forEach((s) => {
+      otherActive.forEach((s) => {
+
         const card = create('article', 'item-card pharmacy-card');
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
