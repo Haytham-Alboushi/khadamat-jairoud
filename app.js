@@ -770,15 +770,17 @@
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
-      const endStr = humanClock(myActive.endRaw, true);
+          const endStr = humanClock(myActive.endRaw, true);
+      const remMs = Number.isFinite(myActive.endEpoch) ? myActive.endEpoch - Date.now() : Infinity;
+      const isEndingSoon = remMs > 0 && remMs <= 15 * 60 * 1000;
       const remLabel = Number.isFinite(myActive.endEpoch)
         ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, ' · متبقي ')
         : '';
 
       card.append(
         head,
-        create('span', 'live-badge pharmacy-status', `يضخ الآن · ${targetSec}`),
-        create('div', 'big-time is-live-text', `تنتهي ${endStr}`),
+        create('span', 'live-badge pharmacy-status', isEndingSoon ? `تنتهي قريباً · ${targetSec}` : `يضخ الآن · ${targetSec}`),
+        create('div', `big-time ${isEndingSoon ? 'is-ending-text' : 'is-live-text'}`, `تنتهي ${endStr}`),
         create('p', 'muted', `بدأت ${startStr}${remLabel}`)
       );
 
