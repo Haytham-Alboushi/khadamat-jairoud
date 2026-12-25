@@ -1520,12 +1520,12 @@
         empty($('home-water'), 'تعذر تحميل بيانات المياه. تحقق من الاتصال ثم اضغط زر التحديث.');
         renderAll();
       }
-
-      if ($('status-bar')) {
+if ($('status-bar')) {
         $('status-bar').textContent = Object.keys(state.data).length
-          ? `تعذر التحديث المباشر (${state.lastError})؛ تظهر آخر بيانات محفوظة.`
-          : `تعذر تحميل البيانات: ${state.lastError}`;
+          ? 'تظهر آخر بيانات محفوظة'
+          : 'تعذر تحميل البيانات، يرجى التحقق من الاتصال بالإنترنت';
       }
+    
       logTelemetry('Error / Fallback', state.data, { error: state.lastError });
     } finally {
       $('refresh-button')?.classList.remove('loading');
