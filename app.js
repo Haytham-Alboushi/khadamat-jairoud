@@ -798,37 +798,47 @@
         create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
         create('p', 'muted', `تبدأ ${startStr}${endStr} (${fmtRelative(myUpcoming.startEpoch)})`)
       );
-     } else {
-      card.append(create('p', 'muted', `${targetSec} · لا يوجد ضخ لقسمك حالياً`));
-
+    } else {
       const cityNow = active[0];
       const cityNext = upcoming[0];
       if (cityNow) {
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
-        const secTag = cityNow.sections.length ? ` (${cityNow.sections[0]})` : '';
-        head.append(dot, document.createTextNode(`تضخ الآن: ${cityNow.nb}${secTag}`));
+        head.append(dot, document.createTextNode(cityNow.nb));
+
+        const secName = cityNow.sections[0] || '';
+        const badgeText = secName ? `تضخ الآن · ${secName}` : 'تضخ الآن';
 
         const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
           timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
         }).format(new Date(cityNow.startEpoch)), false);
         const endStr = cityNow.endRaw ? humanClock(cityNow.endRaw, true) : '';
-        const timeLine = endStr ? `بدأت ${startStr} · تنتهي ${endStr}` : `بدأت ${startStr}`;
+        const timeLine = endStr ? `من ${startStr} حتى ${endStr}` : `بدأت ${startStr}`;
 
-        card.append(head, create('p', 'muted', timeLine));
+        card.append(
+          head,
+          create('span', 'live-badge pharmacy-status', badgeText),
+          create('p', 'muted', timeLine)
+        );
 
-        const prog = buildSectionProgress(cityNow.sections[0] || '', cityNow);
+        const prog = buildSectionProgress(secName, cityNow);
         if (prog) card.append(prog.wrap);
       } else if (cityNext) {
-        const secTag = cityNext.sections.length ? ` (${cityNext.sections[0]})` : '';
+        const secName = cityNext.sections[0] || '';
+        const badgeText = secName ? `الدور القادم · ${secName}` : 'الدور القادم';
         card.append(
-          create('h4', '', `الدور القادم: ${cityNext.nb}${secTag}`),
+          create('h4', '', cityNext.nb),
+          create('span', 'next-badge pharmacy-status', badgeText),
           create('p', 'muted', fmtShortWaterTime(cityNext.startEpoch))
+        );
+      } else {
+        card.append(
+          create('h4', '', targetSec),
+          create('p', 'muted', 'لا يوجد ضخ مجدول في جيرود حالياً')
         );
       }
     }
-
     container.append(card);
   }
   function renderWaterDetail(container, sectionName) {
