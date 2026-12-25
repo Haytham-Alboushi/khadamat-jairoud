@@ -802,12 +802,15 @@
 
            const cityNow = active[0];
       const cityNext = upcoming[0];
-      if (cityNow) {
+        if (cityNow) {
         const secTag = cityNow.sections.length ? ` (${cityNow.sections[0]})` : '';
-        card.append(create('p', 'water-date', `تضخ الآن في: ${cityNow.nb}${secTag}`));
+        const endStr = cityNow.endRaw ? ` · تنتهي ${humanClock(cityNow.endRaw, true)}` : '';
+        card.append(create('p', 'water-date', `تضخ الآن في: ${cityNow.nb}${secTag}${endStr}`));
         const prog = buildSectionProgress(cityNow.sections[0] || '', cityNow);
         if (prog) card.append(prog.wrap);
-      } else if (cityNext) {
+      }
+
+      else if (cityNext) {
         const secTag = cityNext.sections.length ? ` (${cityNext.sections[0]})` : '';
         card.append(create('p', 'water-date', `الدور القادم: ${cityNext.nb}${secTag} · ${fmtShortWaterTime(cityNext.startEpoch)}`));
       }
