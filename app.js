@@ -942,14 +942,14 @@
       filtered.forEach((sec) => {
         const card = create('article', 'item-card');
         const act = active.find((s) => slotMatchesSection(s, sec));
-        const head = create('h4', '', sec);
-        if (act) {
-          head.append(document.createTextNode(' '), create('span', 'live-badge', 'يضخ الآن'));
-        } else if (sec === targetSec) {
+            const head = create('h4', '', sec);
+        if (sec === targetSec) {
           head.append(document.createTextNode(' '), create('span', 'next-badge', 'قسمك'));
         }
+        if (act) {
+          head.append(document.createTextNode(' '), create('span', 'live-badge', 'يضخ الآن'));
+        }
         card.append(head);
-
         const nbs = state.sectionNeighborhoods[sec] || [];
         card.append(create('p', 'muted', nbs.length ? nbs.join('، ') : 'لم تُضف أحياء بعد'));
         otherList.append(card);
