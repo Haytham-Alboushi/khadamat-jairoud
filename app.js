@@ -751,7 +751,7 @@
     return { wrap, pct };
   }
   
-    function renderHomeWater(container, sectionName) {
+      function renderHomeWater(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const targetSec = text(sectionName);
@@ -768,23 +768,29 @@
       return el;
     };
 
-    const formatFullArabicDate = (epoch) =>
-      new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
-        timeZone: CFG.TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long'
-      }).format(new Date(epoch));
-
     const buildTimeBlock = (slot, extraEndNote = '') => {
-      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
-        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
-      }).format(new Date(slot.startEpoch)), false);
-      const endStr = slot.endRaw ? humanClock(slot.endRaw, true) : '';
+      const [datePart = '', startRaw = ''] = normalizeDigits(text(slot.r?.next_time)).split(/\s+/);
+      const endRaw = normalizeDigits(text(slot.r?.end_time));
+      const dateLabel = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
+        timeZone: CFG.TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long'
+      }).format(new Date(slot.startEpoch));
+      card.append(line('pharmacy-date', 'calendar', dateLabel));
 
-      card.append(line('pharmacy-date', 'calendar', formatFullArabicDate(slot.startEpoch)));
+      const start = humanClock(startRaw, false);
+      const end = humanClock(endRaw, true);
+      const startParts = startRaw.split(':').map(Number);
+      const endParts = endRaw.split(':').map(Number);
+      const crossesMidnight =
+        startParts.length === 2 &&
+        endParts.length === 2 &&
+        !(endParts[0] === 0 && endParts[1] === 0) &&
+        endParts[0] * 60 + endParts[1] <= startParts[0] * 60 + startParts[1];
+      const nextDay = crossesMidnight && endParts[0] > 5 ? ' (اليوم التالي)' : '';
 
       const timeBox = create('div', 'pharmacy-time-range');
-      timeBox.append(create('span', '', `تبدأ: ${startStr}`));
-      if (endStr) {
-        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${endStr}${extraEndNote}`));
+      timeBox.append(create('span', '', `تبدأ: ${start}`));
+      if (endRaw) {
+        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${end}${nextDay}${extraEndNote}`));
       }
       card.append(timeBox);
     };
@@ -853,6 +859,7 @@
 
     container.append(card);
   }
+
 
   function renderWaterDetail(container, sectionName) {
     if (!container) return;
