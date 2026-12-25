@@ -800,11 +800,13 @@
         create('p', 'muted', 'لا يوجد ضخ لقسمك حالياً')
       );
 
-      const cityNow = active[0];
+           const cityNow = active[0];
       const cityNext = upcoming[0];
       if (cityNow) {
         const secTag = cityNow.sections.length ? ` (${cityNow.sections[0]})` : '';
         card.append(create('p', 'water-date', `تضخ الآن في: ${cityNow.nb}${secTag}`));
+        const prog = buildSectionProgress(cityNow.sections[0] || '', cityNow);
+        if (prog) card.append(prog.wrap);
       } else if (cityNext) {
         const secTag = cityNext.sections.length ? ` (${cityNext.sections[0]})` : '';
         card.append(create('p', 'water-date', `الدور القادم: ${cityNext.nb}${secTag} · ${fmtShortWaterTime(cityNext.startEpoch)}`));
