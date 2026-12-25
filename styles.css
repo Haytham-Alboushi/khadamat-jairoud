@@ -1583,26 +1583,11 @@ button, a {
 .water-nbs-panel[hidden] {
   display: none !important;
 }
-.water-box-head {
+.city-progress-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  margin-bottom: 8px;
-}
-.water-box-head .water-eyebrow {
-  margin: 0;
-  flex: 0 0 auto;
-}
-.water-progress-wrap {
-  flex: 1 1 110px;
-  min-width: 90px;
-  max-width: 180px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
+  gap: 8px;
+  margin: 6px 0 4px;
 }
 .water-progress-track {
   flex: 1 1 auto;
@@ -1611,28 +1596,33 @@ button, a {
   background: color-mix(in srgb, var(--pharm) 18%, var(--surface));
   overflow: hidden;
 }
-.water-progress-pct {
-  font-size: calc(12px * var(--fs-scale));
-  font-weight: 800;
-  color: color-mix(in srgb, var(--pharm) 65%, var(--text));
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .water-progress-fill {
   height: 100%;
   border-radius: 999px;
   background: var(--pharm);
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.water-next-in-sec {
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px dashed color-mix(in srgb, var(--pharm) 25%, var(--line));
-  color: var(--muted);
-  font-size: calc(13.5px * var(--fs-scale));
-  font-weight: 650;
-  line-height: 1.55;
+.water-progress-pct {
+  flex: 0 0 auto;
+  font-size: calc(12.5px * var(--fs-scale));
+  font-weight: 800;
+  color: color-mix(in srgb, var(--pharm) 68%, var(--text));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.water-nbs-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--water) 20%, var(--line));
+  background: color-mix(in srgb, var(--water) 5%, var(--surface));
+  color: var(--text);
+  font-size: calc(14px * var(--fs-scale));
+  font-weight: 600;
+  line-height: 1.7;
+}
+.water-nbs-panel[hidden] {
+  display: none !important;
 }
 
 .dialog-content h2 {
