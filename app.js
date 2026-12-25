@@ -871,8 +871,14 @@
 
       myCard.append(
         create('span', 'live-badge pharmacy-status', `يضخ الآن · ${myActive.nb}`),
-        create('div', 'big-time is-live-text', `تنتهي ${endStr}`),
-        create('p', 'muted', `بدأت ${startStr}${remLabel}`)
+      );
+      const timeBox = create('div', 'pharmacy-time-range');
+      timeBox.append(
+        create('span', '', `تبدأ: ${startStr}`),
+        document.createTextNode(' '),
+        create('span', '', `تنتهي: ${endStr}${remLabel}`)
+      );
+      card.append(timeBox
       );
 
       const prog = buildSectionProgress(targetSec, myActive);
