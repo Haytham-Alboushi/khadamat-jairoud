@@ -2906,7 +2906,9 @@ body.assistant-mode .assistant-composer {
 
 /* تاريخ المناوبة ووقت البداية والنهاية */
 #pharmacies-view .pharmacy-time-range,
-#home-pharmacies .pharmacy-time-range {
+#home-pharmacies .pharmacy-time-range,
+#water-view .pharmacy-time-range,
+#home-water-panel .pharmacy-time-range {
   gap: 6px;
   margin: 12px 0;
   padding: 12px 14px;
