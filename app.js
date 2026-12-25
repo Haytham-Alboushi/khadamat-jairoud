@@ -710,6 +710,40 @@
     return { btn, panel };
   }
 
+   function buildSectionProgress(sectionName, activeSlot) {
+    const cycle = state.data?.WaterCycles?.[sectionName];
+    let startEpoch = cycle?.start ? damascusDateToEpoch(safeDate(cycle.start)) : NaN;
+    let endEpoch = cycle?.end ? damascusDateToEpoch(safeDate(cycle.end)) : NaN;
+
+    if (!Number.isFinite(startEpoch) || !Number.isFinite(endEpoch) || endEpoch <= startEpoch) {
+      if (!activeSlot || !Number.isFinite(activeSlot.startEpoch) || !Number.isFinite(activeSlot.endEpoch)) return null;
+      startEpoch = activeSlot.startEpoch;
+      endEpoch = activeSlot.endEpoch;
+    }
+
+    const totalMs = endEpoch - startEpoch;
+    if (totalMs <= 0) return null;
+
+    const elapsedMs = Math.max(0, Math.min(totalMs, Date.now() - startEpoch));
+    const pct = Math.round((elapsedMs / totalMs) * 100);
+
+    const wrap = create('div', 'city-progress-row');
+    const track = create('div', 'water-progress-track');
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', `نسبة تقدم الضخ في ${sectionName || 'القسم النشط'}`);
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(pct));
+
+    const fill = create('div', 'water-progress-fill');
+    fill.style.width = `${pct}%`;
+    track.append(fill);
+
+    const pctLabel = create('span', 'water-progress-pct', `${pct}%`);
+    wrap.append(track, pctLabel);
+    return { wrap, pct };
+  }
+
   function buildCityWaterStrip(active, upcoming) {
     const s = active[0] || upcoming[0];
     if (!s) return null;
@@ -730,81 +764,39 @@
       ? `الضخ الآن: ${s.nb}${secLabel}`
       : `الدور القادم: ${s.nb}${secLabel}`;
 
-    const nextSlot = isLive ? upcoming[0] : upcoming[1];
-    const { nextSection } = getActiveSectionInfo(active);
-    let secondLine = '';
-    if (nextSlot) {
-      const nextSecTag = nextSlot.sections.length ? ` (${nextSlot.sections.join(' · ')})` : '';
-      secondLine = `التالي: ${nextSlot.nb}${nextSecTag}`;
-    } else if (isLive && nextSection) {
-      secondLine = `التالي: ${nextSection}`;
-    } else if (!isLive) {
-      secondLine = fmtShortWaterTime(s.startEpoch);
-    }
-
     const body = create('div', 'city-strip-body');
     body.append(create('span', 'city-strip-title', title));
-    if (secondLine) {
-      body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', secondLine));
+
+    if (isLive) {
+      const prog = buildSectionProgress(s.sections[0] || '', s);
+      if (prog) body.append(prog.wrap);
+
+      const subParts = [];
+      if (s.endRaw) subParts.push(`حتى ${humanClock(s.endRaw, true)}`);
+      const nextSlot = upcoming[0];
+      const { nextSection } = getActiveSectionInfo(active);
+      if (nextSlot) {
+        const nextSecTag = nextSlot.sections.length ? ` (${nextSlot.sections.join(' · ')})` : '';
+        subParts.push(`التالي: ${nextSlot.nb}${nextSecTag}`);
+      } else if (nextSection) {
+        subParts.push(`التالي: ${nextSection}`);
+      }
+      if (subParts.length) {
+        body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', subParts.join(' · ')));
+      }
+    } else {
+      const subParts = [fmtShortWaterTime(s.startEpoch)];
+      const nextSlot = upcoming[1];
+      if (nextSlot) {
+        const nextSecTag = nextSlot.sections.length ? ` (${nextSlot.sections.join(' · ')})` : '';
+        subParts.push(`التالي: ${nextSlot.nb}${nextSecTag}`);
+      }
+      body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', subParts.join(' · ')));
     }
+
     strip.append(marker, body);
     return strip;
   }
-  function buildWaterProgress(slot) {
-    if (!slot || !Number.isFinite(slot.startEpoch) || !Number.isFinite(slot.endEpoch)) return null;
-    const total = slot.endEpoch - slot.startEpoch;
-    if (total <= 0) return null;
-    const elapsed = Math.max(0, Math.min(total, Date.now() - slot.startEpoch));
-    const pct = Math.round((elapsed / total) * 100);
-
-    const wrap = create('div', 'water-progress-wrap');
-    const track = create('div', 'water-progress-track');
-    track.setAttribute('role', 'progressbar');
-    track.setAttribute('aria-label', 'نسبة انقضاء مدة ضخ المياه');
-    track.setAttribute('aria-valuemin', '0');
-    track.setAttribute('aria-valuemax', '100');
-    track.setAttribute('aria-valuenow', String(pct));
-
-    const fill = create('div', 'water-progress-fill');
-    fill.style.width = `${pct}%`;
-    track.append(fill);
-    wrap.append(track);
-    return wrap;
-  }
-   function buildSectionProgress(sectionName, activeSlot) {
-    const cycle = state.data?.WaterCycles?.[sectionName];
-    let startEpoch = cycle?.start ? damascusDateToEpoch(safeDate(cycle.start)) : NaN;
-    let endEpoch = cycle?.end ? damascusDateToEpoch(safeDate(cycle.end)) : NaN;
-
-    if (!Number.isFinite(startEpoch) || !Number.isFinite(endEpoch) || endEpoch <= startEpoch) {
-      if (!activeSlot || !Number.isFinite(activeSlot.startEpoch) || !Number.isFinite(activeSlot.endEpoch)) return null;
-      startEpoch = activeSlot.startEpoch;
-      endEpoch = activeSlot.endEpoch;
-    }
-
-    const totalMs = endEpoch - startEpoch;
-    if (totalMs <= 0) return null;
-
-    const elapsedMs = Math.max(0, Math.min(totalMs, Date.now() - startEpoch));
-    const pct = Math.round((elapsedMs / totalMs) * 100);
-
-    const wrap = create('div', 'water-progress-wrap');
-    const track = create('div', 'water-progress-track');
-    track.setAttribute('role', 'progressbar');
-    track.setAttribute('aria-label', `نسبة تقدم الضخ في ${sectionName}`);
-    track.setAttribute('aria-valuemin', '0');
-    track.setAttribute('aria-valuemax', '100');
-    track.setAttribute('aria-valuenow', String(pct));
-
-    const fill = create('div', 'water-progress-fill');
-    fill.style.width = `${pct}%`;
-    track.append(fill);
-
-    const pctLabel = create('span', 'water-progress-pct', `${pct}%`);
-    wrap.append(track, pctLabel);
-    return { wrap, pct };
-  }
-
 
   function renderHomeWater(container, sectionName) {
     if (!container) return;
@@ -828,70 +820,56 @@
     const box = create('div', 'my-water-box');
     const nbsToggle = createSectionNbsToggle(targetSec);
 
-    const buildHead = (eyebrowText) => {
-      const head = create('div', 'water-box-head');
-      head.append(create('p', 'water-eyebrow', eyebrowText));
-      if (nbsToggle) head.append(nbsToggle.btn);
-      return head;
-    };
-      if (myActive) {
+    if (myActive) {
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
-      const remLabel = Number.isFinite(myActive.endEpoch) ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ') : '';
-      const prog = buildSectionProgress(targetSec, myActive);
+      const remLabel = Number.isFinite(myActive.endEpoch)
+        ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ')
+        : 'المياه تضخ في قسمك الآن';
 
       box.classList.add('is-live');
-      const head = create('div', 'water-box-head');
-      head.append(create('p', 'water-eyebrow', `قسمك الآن · ${targetSec}`));
-      if (prog) head.append(prog.wrap);
-      if (nbsToggle) head.append(nbsToggle.btn);
-
-      const statusParts = [`من ${startStr} حتى ${endStr}`];
-      if (remLabel) statusParts.push(remLabel);
-
       box.append(
-        head,
-        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
-        create('p', 'water-date', statusParts.join(' · '))
+        create('p', 'water-eyebrow', `قسمك الآن · ${targetSec}`),
+        iconLabel('div', 'big-time is-live-text', 'live', remLabel),
+        create('p', 'water-date', `من ${startStr} حتى ${endStr}`)
       );
-
-      if (myUpcoming) {
-        box.append(create('p', 'water-next-in-sec', `ثم: ${myUpcoming.nb} · ${fmtShortWaterTime(myUpcoming.startEpoch)}`));
-      }
-    }
-
-
-    else if (myUpcoming) {
-      const whenShort = fmtShortWaterTime(myUpcoming.startEpoch);
+    } else if (myUpcoming) {
       if (isNextInTurn) {
         box.append(create('span', 'next-badge', 'التالي في الدور'));
       }
       box.append(
-        buildHead(`قسمك القادم · ${targetSec}`),
-        create('div', 'big-time', whenShort),
+        create('p', 'water-eyebrow', `قسمك القادم · ${targetSec}`),
+        create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
         create('p', 'water-date', `${myUpcoming.nb} · ${fmtRelative(myUpcoming.startEpoch)}`)
       );
     } else if (isNextInTurn) {
       box.append(
         create('span', 'next-badge', 'التالي في الدور'),
-        buildHead(targetSec),
+        create('p', 'water-eyebrow', targetSec),
         create('p', 'water-date', 'قسمك هو التالي بعد انتهاء الدور الحالي')
       );
     } else {
       box.classList.add('is-idle');
       box.append(
-        buildHead(targetSec),
+        create('p', 'water-eyebrow', targetSec),
         create('p', 'muted water-not-turn', 'دور المياه ليس لقسمك حالياً')
       );
     }
 
     if (nbsToggle) box.append(nbsToggle.panel);
     container.append(box);
+
+    if (nbsToggle) {
+      const actions = create('div', 'item-actions');
+      nbsToggle.btn.className = 'secondary-button';
+      actions.append(nbsToggle.btn);
+      container.append(actions);
+    }
   }
 
-   function renderWaterDetail(container, sectionName) {
+  function renderWaterDetail(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const targetSec = text(sectionName);
