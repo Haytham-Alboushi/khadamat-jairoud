@@ -524,10 +524,11 @@
           toggleBtn.setAttribute('aria-expanded', 'false');
           const drawer = create('div', 'nb-item-drawer', nbs.join('، '));
           drawer.hidden = true;
-          toggleBtn.addEventListener('click', (e) => {
+                 toggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             const open = drawer.hidden;
             drawer.hidden = !open;
+            sub.hidden = open;
             toggleBtn.setAttribute('aria-expanded', String(open));
             toggleBtn.textContent = open ? 'إخفاء الأحياء' : 'عرض الأحياء';
           });
