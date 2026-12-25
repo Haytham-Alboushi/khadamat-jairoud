@@ -541,7 +541,10 @@
       });
     };
 
-    input.addEventListener('input', paint);
+       input.addEventListener('input', paint);
+    document.addEventListener('jyr:data-updated', () => {
+      if (document.body.contains(list)) paint();
+    });
     paint();
     const head = create('div', 'nb-card-head');
     head.append(create('h2', '', first ? 'اختر قسمك' : 'تغيير القسم'));
