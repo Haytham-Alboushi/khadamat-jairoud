@@ -831,7 +831,7 @@
         head.append(dot, document.createTextNode(cityNow.nb));
 
         const secName = cityNow.sections[0] || '';
-        const badgeText = secName ? `تضخ الآن · ${secName}` : 'تضخ الآن';
+        const badgeText = secName ? `دور المياه الآن · ${secName}` : 'دور المياه الآن';
 
         card.append(
           head,
@@ -852,7 +852,7 @@
       } else {
         card.append(
           create('h4', '', targetSec),
-          create('p', 'muted', 'لا يوجد ضخ مجدول في جيرود حالياً')
+          create('p', 'muted', 'لا يوجد دور مياه مجدول في جيرود حالياً')
         );
       }
     }
@@ -890,7 +890,7 @@
         : '';
 
       myCard.append(
-        create('span', 'live-badge pharmacy-status', `يضخ الآن · ${myActive.nb}`),
+        create('span', 'live-badge pharmacy-status', `دور المياه الآن · ${myActive.nb}`),
       );
       const timeBox = create('div', 'pharmacy-time-range');
       timeBox.append(
