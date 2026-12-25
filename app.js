@@ -813,28 +813,24 @@
 
     container.append(card);
   }
-
   function renderWaterDetail(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const targetSec = text(sectionName);
     const { active, upcoming } = getWaterSlots();
-    const { nextSection } = getActiveSectionInfo(active);
     container.replaceChildren();
 
     const mySec = create('div', 'water-detail-section');
-    mySec.append(iconLabel('h4', 'water-sec-title', 'location', `قسمك المختار (${targetSec})`));
-    const myCard = create('div', 'item-card water-my-card');
+    mySec.append(iconLabel('h4', 'water-sec-title', 'location', `قسمك (${targetSec})`));
+    const myCard = create('article', 'item-card pharmacy-card');
     const myActive = active.find((s) => slotMatchesSection(s, targetSec));
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
-    const nextSlot = upcoming[0];
-    const isNextInTurn = !myActive && (
-      (nextSlot && slotMatchesSection(nextSlot, targetSec)) ||
-      (!nextSlot && !!nextSection && nextSection === targetSec)
-    );
 
-    const nbsToggle = createSectionNbsToggle(targetSec);
     myCard.append(create('h4', '', targetSec));
+    const myNbs = state.sectionNeighborhoods[targetSec] || [];
+    if (myNbs.length) {
+      myCard.append(create('p', 'muted', myNbs.join('، ')));
+    }
 
     if (myActive) {
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
@@ -842,50 +838,52 @@
       }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
       const remLabel = Number.isFinite(myActive.endEpoch)
-        ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ')
-        : 'المياه تضخ في قسمك الآن';
-      const prog = buildSectionProgress(targetSec, myActive);
+        ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, ' · متبقي ')
+        : '';
 
-      myCard.append(iconLabel('div', 'big-time is-live-text', 'live', `${myActive.nb} · ${remLabel}`));
-      if (prog) myCard.append(prog.wrap);
-      myCard.append(create('p', 'water-date', `من ${startStr} حتى ${endStr}`));
-    } else if (myUpcoming) {
-      if (isNextInTurn) {
-        myCard.append(create('span', 'next-badge', 'التالي في الدور'));
-      }
       myCard.append(
-        create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
-        create('p', 'water-date', `${myUpcoming.nb} · ${fmtRelative(myUpcoming.startEpoch)}`)
+        create('span', 'live-badge pharmacy-status', `يضخ الآن · ${myActive.nb}`),
+        create('div', 'big-time is-live-text', `تنتهي ${endStr}`),
+        create('p', 'muted', `بدأت ${startStr}${remLabel}`)
       );
-    } else if (isNextInTurn) {
-      myCard.append(create('span', 'next-badge', 'التالي في الدور'));
+
+      const prog = buildSectionProgress(targetSec, myActive);
+      if (prog) myCard.append(prog.wrap);
+    } else if (myUpcoming) {
+      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
+        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(new Date(myUpcoming.startEpoch)), false);
+      const endStr = myUpcoming.endRaw ? ` · تنتهي ${humanClock(myUpcoming.endRaw, true)}` : '';
+
+      myCard.append(
+        create('span', 'next-badge pharmacy-status', `موعد قسمك القادم · ${myUpcoming.nb}`),
+        create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
+        create('p', 'muted', `تبدأ ${startStr}${endStr} (${fmtRelative(myUpcoming.startEpoch)})`)
+      );
     } else {
-      myCard.append(create('p', 'muted', 'دور المياه ليس لقسمك حالياً'));
+      myCard.append(create('p', 'muted', 'لا يوجد ضخ لقسمك حالياً'));
     }
 
-    if (nbsToggle) {
-      myCard.append(nbsToggle.panel);
-      const actions = create('div', 'item-actions');
-      nbsToggle.btn.className = 'secondary-button';
-      actions.append(nbsToggle.btn);
-      myCard.append(actions);
-    }
     mySec.append(myCard);
     container.append(mySec);
 
-
     if (active.length) {
       const liveSec = create('div', 'water-detail-section');
-      liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'المياه تصل الآن إلى'));
+      liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'الضخ في جيرود الآن'));
       const liveList = create('div', 'list');
       active.forEach((s) => {
-        const card = create('article', 'item-card water-live-card');
+        const card = create('article', 'item-card pharmacy-card');
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
         const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
         head.append(dot, document.createTextNode(`${s.nb}${secTag}`));
-        card.append(head, create('p', '', `مستمرة حتى الساعة ${humanClock(s.endRaw, true)}`));
+        card.append(
+          head,
+          create('p', 'muted', `تنتهي الساعة ${humanClock(s.endRaw, true)}`)
+        );
+        const prog = buildSectionProgress(s.sections[0] || '', s);
+        if (prog) card.append(prog.wrap);
         liveList.append(card);
       });
       liveSec.append(liveList);
@@ -894,14 +892,14 @@
 
     if (upcoming.length) {
       const upcSec = create('div', 'water-detail-section');
-      upcSec.append(iconLabel('h4', 'water-sec-title', 'clock', 'المواعيد القادمة المجدولة'));
+      upcSec.append(iconLabel('h4', 'water-sec-title', 'clock', 'المواعيد القادمة'));
       const upcList = create('div', 'list');
       upcoming.forEach((s) => {
         const card = create('article', 'item-card');
         const secTag = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
-        card.append(create('h4', '', `${s.nb}${secTag}`));
         card.append(
-          create('p', '', `${fmtShortWaterTime(s.startEpoch)} · ${fmtRelative(s.startEpoch)}`)
+          create('h4', '', `${s.nb}${secTag}`),
+          create('p', 'muted', `${fmtShortWaterTime(s.startEpoch)} · ${fmtRelative(s.startEpoch)}`)
         );
         upcList.append(card);
       });
@@ -910,7 +908,7 @@
     }
 
     const otherSec = create('div', 'water-detail-section');
-    otherSec.append(iconLabel('h4', 'water-sec-title', 'neighborhood', 'أقسام المياه في جيرود'));
+    otherSec.append(iconLabel('h4', 'water-sec-title', 'neighborhood', 'دليل الأقسام الستة'));
     const searchInput = create('input', 'field water-search-input');
     searchInput.type = 'search';
     searchInput.placeholder = 'ابحث باسم الحي أو القسم...';
@@ -940,25 +938,18 @@
       }
 
       filtered.forEach((sec) => {
-        const card = create('article', `item-card${sec === targetSec ? ' water-live-card' : ''}`);
+        const card = create('article', 'item-card');
+        const act = active.find((s) => slotMatchesSection(s, sec));
         const head = create('h4', '', sec);
-        if (sec === targetSec) {
-          head.append(create('span', 'live-badge', 'قسمك'));
-        } else if ((nextSlot && slotMatchesSection(nextSlot, sec)) || (!nextSlot && sec === nextSection)) {
-          head.append(create('span', 'next-badge', 'التالي في الدور'));
+        if (act) {
+          head.append(document.createTextNode(' '), create('span', 'live-badge', 'يضخ الآن'));
+        } else if (sec === targetSec) {
+          head.append(document.createTextNode(' '), create('span', 'next-badge', 'قسمك'));
         }
         card.append(head);
 
         const nbs = state.sectionNeighborhoods[sec] || [];
-        card.append(create('p', 'muted', nbs.length ? `الأحياء: ${nbs.join('، ')}` : 'لا توجد أحياء مضافة حالياً'));
-
-        const act = active.find((s) => slotMatchesSection(s, sec));
-        const upc = upcoming.find((s) => slotMatchesSection(s, sec));
-        if (act) {
-          card.append(iconLabel('p', '', 'live', `يضخ الآن (${act.nb}) حتى الساعة ${humanClock(act.endRaw, true)}`));
-        } else if (upc) {
-          card.append(create('p', '', `الموعد القادم (${upc.nb}): ${fmtShortWaterTime(upc.startEpoch)}`));
-        }
+        card.append(create('p', 'muted', nbs.length ? nbs.join('، ') : 'لم تُضف أحياء بعد'));
         otherList.append(card);
       });
     };
@@ -971,8 +962,7 @@
     otherSec.append(searchInput, otherList);
     container.append(otherSec);
   }
-
-
+ 
   /* 6. قسم الصيدليات المناوبة (Pharmacies Rendering & Sharing) */
   function getPharmacyTimes(r) {
     const d = safeDate(r.date);
