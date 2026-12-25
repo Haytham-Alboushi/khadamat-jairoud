@@ -1488,11 +1488,11 @@ button, a {
 }
 .nb-item {
   width: 100%;
+  flex: 0 0 auto;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--water) 24%, var(--line));
   background: var(--water-bg);
   color: var(--text);
-  overflow: hidden;
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 .nb-item.is-selected {
@@ -1546,28 +1546,71 @@ button, a {
   white-space: nowrap;
 }
 .nb-item-drawer {
-  padding: 10px 14px 12px;
+  padding: 12px 14px 14px;
   border-top: 1px solid color-mix(in srgb, var(--water) 18%, var(--line));
+  border-radius: 0 0 15px 15px;
   background: color-mix(in srgb, var(--surface) 75%, var(--water-bg));
   color: var(--text);
   font-size: calc(14px * var(--fs-scale));
   font-weight: 600;
-  line-height: 1.7;
+  line-height: 1.85;
+  white-space: normal;
+  word-break: break-word;
 }
 .nb-item-drawer[hidden] {
   display: none !important;
 }
-.water-nbs-btn {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--water) 30%, var(--line));
-  background: color-mix(in srgb, var(--water) 9%, var(--surface));
-  color: var(--water);
+.city-progress-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pharm) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--pharm) 20%, var(--line));
+}
+.city-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
   font-size: calc(12.5px * var(--fs-scale));
   font-weight: 750;
+  color: color-mix(in srgb, var(--pharm) 65%, var(--text));
+}
+.water-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pharm) 18%, var(--surface));
+  overflow: hidden;
+}
+.water-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pharm);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.water-progress-pct {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.water-time-box {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--pharm) 26%, var(--line));
+  background: color-mix(in srgb, var(--pharm) 6%, var(--surface));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.water-time-row {
+  margin: 0;
+  font-size: calc(15px * var(--fs-scale));
+  font-weight: 750;
+  color: var(--text);
+  line-height: 1.6;
 }
 .water-nbs-panel {
   margin-top: 10px;
@@ -1583,6 +1626,7 @@ button, a {
 .water-nbs-panel[hidden] {
   display: none !important;
 }
+
 .city-progress-row {
   display: flex;
   align-items: center;
