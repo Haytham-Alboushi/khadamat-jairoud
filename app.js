@@ -3063,7 +3063,8 @@ if ($('status-bar')) {
       status.textContent = 'جارٍ الإرسال...';
 
       try {
-             const endpoint = `${new URL(CFG.DATA_URL).origin}/feedback`;
+             const baseUrl = CFG?.STATS_URL || CFG?.AI_URL || CFG?.DATA_URL || '';
+        const endpoint = `${new URL(baseUrl, location.origin).origin}/feedback`;
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
