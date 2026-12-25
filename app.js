@@ -356,11 +356,12 @@
     state.emergencyRows = (raw.Emergency || []).filter(
       (r) => text(r.name) && bool(r.active) && text(r.phone)
     );
-    state.ads = (raw.Ads || []).filter((r) => bool(r.active));
+       state.ads = (raw.Ads || []).filter((r) => bool(r.active));
     state.alerts = Array.isArray(raw[ALERTS_TAB]) ? raw[ALERTS_TAB] : [];
 
     applySettings();
     renderAll();
+    document.dispatchEvent(new CustomEvent('jyr:data-updated'));
   }
 
   function applySettings() {
