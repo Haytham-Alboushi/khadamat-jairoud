@@ -197,32 +197,42 @@
     return false;
   }
 
-  function formatWaterShareMessage(lines) {
+    function formatWaterShareMessage(lines) {
     const clean = [];
-    const activeHead = lines.find((l) => /^الضخ الآن\s*:/.test(l));
-    const nextHead = lines.find((l) => /^التالي\s*:/.test(l));
-    const rangeLine = lines.find((l) => /^من\s+\d/.test(l));
+    const endLine = lines.find((l) => /^تنتهي\s+/.test(l));
+    const startLine = lines.find((l) => /^بدأت\s+/.test(l));
     const remLine = lines.find((l) => /^متبقي\s+/.test(l));
-    const thenLine = lines.find((l) => /^ثم\s*:/.test(l));
+    const cityNowLine = lines.find((l) => /^تضخ الآن في\s*:/.test(l));
+    const cityNextLine = lines.find((l) => /^الدور القادم\s*:/.test(l));
 
-    if (activeHead) {
-      clean.push(activeHead.replace(/^الضخ الآن\s*:/, 'دور المياه الآن:'));
-      if (rangeLine) clean.push(rangeLine);
-      if (remLine) clean.push(remLine);
-      if (thenLine) {
-        clean.push(thenLine.replace(/^ثم\s*:/, 'الدور التالي:'));
-      } else if (nextHead && !/^التالي\s*:\s*القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)$/.test(nextHead)) {
-        clean.push(nextHead.replace(/^التالي\s*:/, 'الدور التالي:'));
+    if (endLine) {
+      const hood = lines[0] && !/^القسم\s+/.test(lines[0]) ? lines[0] : '';
+      const sec = document.getElementById('home-nb-name')?.textContent?.trim();
+      const secTag = sec && !/لم يُحدَّد/.test(sec) && !hood.includes(sec) ? ` (${sec})` : '';
+      if (hood) clean.push(`دور المياه الآن: ${hood}${secTag}`);
+      if (startLine) {
+        clean.push(`من ${startLine.replace(/^بدأت\s+/, '')} حتى ${endLine.replace(/^تنتهي\s+/, '')}`);
+      } else {
+        clean.push(endLine);
       }
+      if (remLine) clean.push(remLine);
       return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
     }
 
-    const fallback = lines
-      .filter(
-        (l) => !/(ليس لحيك|ليس لقسمك|ليس لـ|أحياء القسم|قسمك هو التالي)/.test(l) &&
-               !/^القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)$/.test(l)
-      )
-      .map((l) => l.replace(/^التالي\s*:/, 'الدور التالي:'));
+    if (cityNowLine) {
+      clean.push(cityNowLine.replace(/^تضخ الآن في\s*:/, 'دور المياه الآن:'));
+      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
+    }
+
+    if (cityNextLine) {
+      clean.push(cityNextLine);
+      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
+    }
+
+    const fallback = lines.filter(
+      (l) => !/(ليس لحيك|ليس لقسمك|ليس لـ|لا يوجد ضخ|لم تُضف)/.test(l) &&
+             !/^القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)$/.test(l)
+    );
     if (!fallback.length) return '';
     return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', fallback);
   }
