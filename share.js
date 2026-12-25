@@ -197,41 +197,26 @@
     return false;
   }
 
-    function formatWaterShareMessage(lines) {
+   function formatWaterShareMessage(lines) {
     const clean = [];
+    const rangeLine = lines.find((l) => /^من\s+\d/.test(l));
     const endLine = lines.find((l) => /^تنتهي\s+/.test(l));
     const startLine = lines.find((l) => /^بدأت\s+/.test(l));
     const remLine = lines.find((l) => /^متبقي\s+/.test(l));
-    const cityNowLine = lines.find((l) => /^تضخ الآن(?:\s+في)?\s*:/.test(l));
-    const cityNextLine = lines.find((l) => /^الدور القادم\s*:/.test(l));
 
-    if (cityNowLine) {
-      clean.push(cityNowLine.replace(/^تضخ الآن(?:\s+في)?\s*:/, 'دور المياه الآن:'));
-      if (startLine && endLine) {
+    if (rangeLine || endLine) {
+      const hood = lines[0] && !/^القسم\s+/.test(lines[0]) ? lines[0] : '';
+      const sec = document.getElementById('home-nb-name')?.textContent?.trim();
+      const secTag = sec && !/لم يُحدَّد/.test(sec) && !hood.includes(sec) ? ` (${sec})` : '';
+      if (hood) clean.push(`دور المياه الآن: ${hood}${secTag}`);
+      if (rangeLine) {
+        clean.push(rangeLine);
+      } else if (startLine && endLine) {
         clean.push(`من ${startLine.replace(/^بدأت\s+/, '')} حتى ${endLine.replace(/^تنتهي\s+/, '')}`);
       } else if (endLine) {
         clean.push(endLine);
       }
       if (remLine) clean.push(remLine);
-      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
-    }
-
-    if (endLine) {
-      const hood = lines[0] && !/^القسم\s+/.test(lines[0]) ? lines[0] : '';
-      const sec = document.getElementById('home-nb-name')?.textContent?.trim();
-      const secTag = sec && !/لم يُحدَّد/.test(sec) && !hood.includes(sec) ? ` (${sec})` : '';
-      if (hood) clean.push(`دور المياه الآن: ${hood}${secTag}`);
-      if (startLine) {
-        clean.push(`من ${startLine.replace(/^بدأت\s+/, '')} حتى ${endLine.replace(/^تنتهي\s+/, '')}`);
-      } else {
-        clean.push(endLine);
-      }
-      if (remLine) clean.push(remLine);
-      return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
-    }
-
-    if (cityNextLine) {
-      clean.push(cityNextLine);
       return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
     }
 
