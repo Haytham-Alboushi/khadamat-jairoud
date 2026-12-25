@@ -1640,6 +1640,14 @@ button, a {
   justify-content: center;
   gap: 6px;
 }
+#home-water .pharmacy-time-range {
+  border: 1px solid color-mix(in srgb, var(--pharm) 24%, var(--line));
+}
+#home-water .pharmacy-time-range span {
+  font-weight: 800;
+  font-size: calc(15.5px * var(--fs-scale));
+  color: var(--text);
+}
 
 .city-progress-row {
   display: flex;
