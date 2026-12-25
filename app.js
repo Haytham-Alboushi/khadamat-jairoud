@@ -2989,6 +2989,103 @@ if ($('status-bar')) {
   init().catch(() => {
     if ($('status-bar')) {
       $('status-bar').textContent = 'حدث خطأ أثناء تشغيل التطبيق. حاول تحديث الصفحة.';
-    }
-  });
-   })();
+  /* ميزة رأيك يهمنا (رسالة واحدة كل 24 ساعة) */
+  (function initFeedback() {
+    const openBtn = $('open-feedback-btn');
+    const dialog = $('feedback-dialog');
+    const input = $('feedback-input');
+    const status = $('feedback-status');
+    const sendBtn = $('feedback-send-btn');
+    const cancelBtn = $('feedback-cancel-btn');
+    if (!openBtn || !dialog || !input || !sendBtn || !cancelBtn) return;
+
+    const LOCK_KEY = 'jeroud-feedback-last';
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const CHECK_SVG =
+      '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-inline-end:6px;color:var(--pharm)" aria-hidden="true">' +
+      '<polyline points="20 6 9 17 4 12"/></svg>';
+
+    const remainingHours = () => {
+      try {
+        const last = Number(localStorage.getItem(LOCK_KEY) || 0);
+        const diff = Date.now() - last;
+        if (last && diff < DAY_MS) return Math.ceil((DAY_MS - diff) / (60 * 60 * 1000));
+      } catch {}
+      return 0;
+    };
+
+    const getVisitorId = () => {
+      try {
+        let vid = localStorage.getItem('jeroud-visitor-id');
+        if (!vid) {
+          vid = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem('jeroud-visitor-id', vid);
+        }
+        return vid;
+      } catch {
+        return '';
+      }
+    };
+
+    openBtn.addEventListener('click', () => {
+      const waitHrs = remainingHours();
+      status.textContent = '';
+      if (waitHrs > 0) {
+        input.value = '';
+        input.disabled = true;
+        sendBtn.disabled = true;
+        status.textContent = `شكراً لمساهمتك! يمكنك إرسال ملاحظة جديدة بعد ${waitHrs} ساعة.`;
+      } else {
+        input.disabled = false;
+        sendBtn.disabled = false;
+      }
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    });
+
+    sendBtn.addEventListener('click', async () => {
+      const msg = input.value.trim();
+      if (msg.length < 3) {
+        status.textContent = 'يرجى كتابة ملاحظة واضحة (3 أحرف على الأقل).';
+        return;
+      }
+
+      sendBtn.disabled = true;
+      status.textContent = 'جارٍ الإرسال...';
+
+      try {
+        const endpoint = CFG.DATA_URL.replace(/\/data\/?$/, '/feedback');
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg, visitor_id: getVisitorId() })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.ok) {
+          try { localStorage.setItem(LOCK_KEY, String(Date.now())); } catch {}
+          input.value = '';
+          status.innerHTML = `${CHECK_SVG}<span>تم إرسال ملاحظتك بنجاح، شكراً لاهتمامك.</span>`;
+          setTimeout(() => {
+            if (typeof dialog.close === 'function') dialog.close();
+            else dialog.removeAttribute('open');
+          }, 1400);
+        } else {
+          if (res.status === 429) {
+            try { localStorage.setItem(LOCK_KEY, String(Date.now())); } catch {}
+          }
+          status.textContent = data.error || 'تعذر الإرسال حالياً، حاول لاحقاً.';
+          sendBtn.disabled = false;
+        }
+      } catch {
+        status.textContent = 'تعذر الاتصال بالخادم، تحقق من الإنترنت.';
+        sendBtn.disabled = false;
+      }
+    });
+  })();
+
