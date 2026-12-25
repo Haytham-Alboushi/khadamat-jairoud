@@ -748,7 +748,6 @@
     wrap.append(head, track);
     return { wrap, pct };
   }
-
   function buildCityWaterStrip(active, upcoming) {
     const s = active[0] || upcoming[0];
     if (!s) return null;
@@ -773,29 +772,10 @@
     body.append(create('span', 'city-strip-title', title));
 
     if (isLive) {
-      const nextSlot = upcoming[0];
-      const { nextSection } = getActiveSectionInfo(active);
-      let subText = '';
-      if (nextSlot) {
-        const nextSecTag = nextSlot.sections.length ? ` (${nextSlot.sections.join(' · ')})` : '';
-        subText = `التالي: ${nextSlot.nb}${nextSecTag}`;
-      } else if (nextSection) {
-        subText = `التالي: ${nextSection}`;
-      }
-      if (subText) {
-        body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', subText));
-      }
-
       const prog = buildSectionProgress(s.sections[0] || '', s);
       if (prog) body.append(prog.wrap);
     } else {
-      const subParts = [fmtShortWaterTime(s.startEpoch)];
-      const nextSlot = upcoming[1];
-      if (nextSlot) {
-        const nextSecTag = nextSlot.sections.length ? ` (${nextSlot.sections.join(' · ')})` : '';
-        subParts.push(`التالي: ${nextSlot.nb}${nextSecTag}`);
-      }
-      body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', subParts.join(' · ')));
+      body.append(document.createTextNode('\n'), create('span', 'city-strip-sub', fmtShortWaterTime(s.startEpoch)));
     }
 
     strip.append(marker, body);
@@ -809,17 +789,13 @@
     const { active, upcoming } = getWaterSlots();
     container.replaceChildren();
 
-    const strip = buildCityWaterStrip(active, upcoming);
-    if (strip) container.append(strip, document.createTextNode('\n'));
-
     const myActive = active.find((s) => slotMatchesSection(s, targetSec));
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
-    const { nextSection } = getActiveSectionInfo(active);
-    const nextSlot = upcoming[0];
-    const isNextInTurn = !myActive && (
-      (nextSlot && slotMatchesSection(nextSlot, targetSec)) ||
-      (!nextSlot && !!nextSection && nextSection === targetSec)
-    );
+
+    if (!myActive) {
+      const strip = buildCityWaterStrip(active, upcoming);
+      if (strip) container.append(strip, document.createTextNode('\n'));
+    }
 
     const box = create('div', 'my-water-box');
     const nbsToggle = createSectionNbsToggle(targetSec);
@@ -835,7 +811,7 @@
 
       box.classList.add('is-live');
       box.append(
-        create('p', 'water-eyebrow', `${targetSec} · يضخ الآن`),
+        create('p', 'water-eyebrow', `قسمك الآن · ${targetSec}`),
         iconLabel('div', 'big-time is-live-text', 'live', `الحي الحالي: ${myActive.nb}`)
       );
 
@@ -845,14 +821,10 @@
         create('p', 'water-time-row', remLabel ? `تنتهي: ${endStr} (${remLabel})` : `تنتهي: ${endStr}`)
       );
       box.append(timeBox);
-    } else if (myUpcoming) {
-      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
-        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
-      }).format(new Date(myUpcoming.startEpoch)), false);
 
-      if (isNextInTurn) {
-        box.append(create('span', 'next-badge', 'التالي في الدور'));
-      }
+      const prog = buildSectionProgress(targetSec, myActive);
+      if (prog) box.append(prog.wrap);
+    } else if (myUpcoming) {
       box.append(
         create('p', 'water-eyebrow', `${targetSec} · الدور القادم`),
         create('div', 'big-time', `الحي القادم: ${myUpcoming.nb}`)
@@ -866,12 +838,6 @@
         timeBox.append(create('p', 'water-time-row', `تنتهي: ${humanClock(myUpcoming.endRaw, true)}`));
       }
       box.append(timeBox);
-    } else if (isNextInTurn) {
-      box.append(
-        create('span', 'next-badge', 'التالي في الدور'),
-        create('p', 'water-eyebrow', targetSec),
-        create('p', 'water-date', 'قسمك هو التالي بعد انتهاء الدور الحالي')
-      );
     } else {
       box.classList.add('is-idle');
       box.append(
