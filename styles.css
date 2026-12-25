@@ -1625,6 +1625,21 @@ button, a {
 .water-nbs-panel[hidden] {
   display: none !important;
 }
+.city-progress-box.is-ending .water-progress-fill {
+  background: var(--warn, #d97706);
+}
+.city-progress-box.is-ending .city-progress-head {
+  color: var(--warn, #d97706);
+}
+.big-time.is-ending-text {
+  color: var(--warn, #d97706);
+}
+.copy-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
 
 .city-progress-row {
   display: flex;
