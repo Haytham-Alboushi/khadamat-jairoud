@@ -781,7 +781,6 @@
     strip.append(marker, body);
     return strip;
   }
-
   function renderHomeWater(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
@@ -797,65 +796,79 @@
       if (strip) container.append(strip, document.createTextNode('\n'));
     }
 
-    const box = create('div', 'my-water-box');
+    const card = create('article', 'item-card pharmacy-card');
     const nbsToggle = createSectionNbsToggle(targetSec);
 
+    const line = (cls, iconName, label) => {
+      const el = iconLabel('p', cls, iconName, label);
+      el.firstChild.style.marginInlineEnd = '0.35em';
+      return el;
+    };
+
     if (myActive) {
+      const head = create('h4', '');
+      const dot = create('span', 'live-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      head.append(dot, document.createTextNode(myActive.nb));
+      card.append(
+        head,
+        create('span', 'live-badge pharmacy-status', `يضخ الآن · ${targetSec}`)
+      );
+
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
       const remLabel = Number.isFinite(myActive.endEpoch)
-        ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ')
+        ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, ' · متبقي ')
         : '';
 
-      box.classList.add('is-live');
-      box.append(
-        create('p', 'water-eyebrow', `قسمك الآن · ${targetSec}`),
-        iconLabel('div', 'big-time is-live-text', 'live', `الحي الحالي: ${myActive.nb}`)
-      );
-
-      const timeBox = create('div', 'water-time-box');
+      const timeBox = create('div', 'pharmacy-time-range');
       timeBox.append(
-        create('p', 'water-time-row', `تبدأ: ${startStr}`),
-        create('p', 'water-time-row', remLabel ? `تنتهي: ${endStr} (${remLabel})` : `تنتهي: ${endStr}`)
+        create('span', '', `تبدأ: ${startStr}`),
+        document.createTextNode(' '),
+        create('span', '', `تنتهي: ${endStr}${remLabel}`)
       );
-      box.append(timeBox);
+      card.append(timeBox);
 
       const prog = buildSectionProgress(targetSec, myActive);
-      if (prog) box.append(prog.wrap);
+      if (prog) card.append(prog.wrap);
     } else if (myUpcoming) {
-      box.append(
-        create('p', 'water-eyebrow', `${targetSec} · الدور القادم`),
-        create('div', 'big-time', `الحي القادم: ${myUpcoming.nb}`)
+      card.append(
+        create('h4', '', myUpcoming.nb),
+        create('span', 'next-badge pharmacy-status', `الدور القادم · ${targetSec}`),
+        line('pharmacy-date', 'calendar', `${fmtShortWaterTime(myUpcoming.startEpoch)} (${fmtRelative(myUpcoming.startEpoch)})`)
       );
 
-      const timeBox = create('div', 'water-time-box');
-      timeBox.append(
-        create('p', 'water-time-row', `الموعد: ${fmtShortWaterTime(myUpcoming.startEpoch)} (${fmtRelative(myUpcoming.startEpoch)})`)
-      );
-      if (myUpcoming.endRaw) {
-        timeBox.append(create('p', 'water-time-row', `تنتهي: ${humanClock(myUpcoming.endRaw, true)}`));
+      const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
+        timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
+      }).format(new Date(myUpcoming.startEpoch)), false);
+      const endStr = myUpcoming.endRaw ? humanClock(myUpcoming.endRaw, true) : '';
+
+      const timeBox = create('div', 'pharmacy-time-range');
+      timeBox.append(create('span', '', `تبدأ: ${startStr}`));
+      if (endStr) {
+        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${endStr}`));
       }
-      box.append(timeBox);
+      card.append(timeBox);
     } else {
-      box.classList.add('is-idle');
-      box.append(
-        create('p', 'water-eyebrow', targetSec),
-        create('p', 'muted water-not-turn', 'دور المياه ليس لقسمك حالياً')
+      card.append(
+        create('h4', '', targetSec),
+        create('p', 'muted', 'دور المياه ليس لقسمك حالياً')
       );
     }
 
-    if (nbsToggle) box.append(nbsToggle.panel);
-    container.append(box);
-
     if (nbsToggle) {
+      card.append(nbsToggle.panel);
       const actions = create('div', 'item-actions');
       nbsToggle.btn.className = 'secondary-button';
       actions.append(nbsToggle.btn);
-      container.append(actions);
+      card.append(actions);
     }
+
+    container.append(card);
   }
+
 
   function renderWaterDetail(container, sectionName) {
     if (!container) return;
