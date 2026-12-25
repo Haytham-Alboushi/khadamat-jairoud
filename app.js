@@ -2986,10 +2986,14 @@ if ($('status-bar')) {
       if (!document.hidden && navigator.onLine !== false) refresh({ silent: true });
     }, 300000);
   }
-  init().catch(() => {
+   init().catch(() => {
     if ($('status-bar')) {
       $('status-bar').textContent = 'حدث خطأ أثناء تشغيل التطبيق. حاول تحديث الصفحة.';
+    }
+  });
+
   /* ميزة رأيك يهمنا (رسالة واحدة كل 24 ساعة) */
+  
   (function initFeedback() {
     const openBtn = $('open-feedback-btn');
     const dialog = $('feedback-dialog');
