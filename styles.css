@@ -1561,11 +1561,10 @@ button, a {
   display: none !important;
 }
 .city-progress-box {
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--pharm) 7%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--pharm) 20%, var(--line));
+  margin-top: 10px;
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 .city-progress-head {
   display: flex;
