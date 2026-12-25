@@ -915,7 +915,7 @@
         create('p', 'muted', `تبدأ ${startStr}${endStr} (${fmtRelative(myUpcoming.startEpoch)})`)
       );
     } else {
-      myCard.append(create('p', 'muted', 'لا يوجد ضخ لقسمك حالياً'));
+      myCard.append(create('p', 'muted', 'لا يوجد دور مياه لقسمك حالياً'));
     }
 
     mySec.append(myCard);
@@ -923,7 +923,7 @@
 
     if (active.length) {
       const liveSec = create('div', 'water-detail-section');
-      liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'الضخ في جيرود الآن'));
+      liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'دور المياه الحالي في جيرود'));
       const liveList = create('div', 'list');
       active.forEach((s) => {
         const card = create('article', 'item-card pharmacy-card');
@@ -1806,7 +1806,7 @@
     const { activeSection, nextSection } = getActiveSectionInfo(active);
 
     if (activeSection) {
-      lines.push(`- القسم الذي يضخ حالياً: ${activeSection} | القسم التالي في الدور: ${nextSection}`);
+      lines.push(`- القسم صاحب الدور حالياً: ${activeSection} | القسم التالي في الدور: ${nextSection}`);
     }
 
     if (!active.length && !upcoming.length) {
@@ -1815,7 +1815,7 @@
       active.forEach((s) => {
         const endStr = Number.isFinite(s.endEpoch) ? ` حتى الساعة ${humanClock(s.endRaw, true)}` : '';
         const secStr = s.sections.length ? ` (${s.sections.join(' · ')})` : '';
-        lines.push(`- [تضخ الآن في جيرود] ${s.nb}${secStr}: بدأت ${fmtWaterSentence(s.startEpoch)}${endStr}`);
+        lines.push(`- [دور المياه الحالي في جيرود] ${s.nb}${secStr}: بدأت ${fmtWaterSentence(s.startEpoch)}${endStr}`);
       });
       const relevantUpcoming = mySec
         ? upcoming.filter((s) => slotMatchesSection(s, mySec))
