@@ -889,33 +889,22 @@
     );
 
     const nbsToggle = createSectionNbsToggle(targetSec);
-    const cardHead = create('div', 'water-box-head');
-    cardHead.append(create('h4', '', targetSec));
-    if (nbsToggle) cardHead.append(nbsToggle.btn);
-    myCard.append(cardHead);
-     if (myActive) {
+    myCard.append(create('h4', '', targetSec));
+
+    if (myActive) {
       const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
         timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
       }).format(new Date(myActive.startEpoch)), false);
       const endStr = humanClock(myActive.endRaw, true);
-      const remLabel = Number.isFinite(myActive.endEpoch) ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ') : '';
+      const remLabel = Number.isFinite(myActive.endEpoch)
+        ? fmtRelative(myActive.endEpoch).replace(/^بعد\s+/, 'متبقي ')
+        : 'المياه تضخ في قسمك الآن';
       const prog = buildSectionProgress(targetSec, myActive);
 
-      if (prog) cardHead.append(prog.wrap);
-      const statusParts = [`من ${startStr} حتى ${endStr}`];
-      if (remLabel) statusParts.push(remLabel);
-
-      myCard.append(
-        iconLabel('div', 'big-time is-live-text', 'live', myActive.nb),
-        create('p', 'water-date', statusParts.join(' · '))
-      );
-
-      if (myUpcoming) {
-        myCard.append(create('p', 'water-next-in-sec', `ثم: ${myUpcoming.nb} · ${fmtShortWaterTime(myUpcoming.startEpoch)}`));
-      }
-    }
-
-     else if (myUpcoming) {
+      myCard.append(iconLabel('div', 'big-time is-live-text', 'live', `${myActive.nb} · ${remLabel}`));
+      if (prog) myCard.append(prog.wrap);
+      myCard.append(create('p', 'water-date', `من ${startStr} حتى ${endStr}`));
+    } else if (myUpcoming) {
       if (isNextInTurn) {
         myCard.append(create('span', 'next-badge', 'التالي في الدور'));
       }
@@ -929,9 +918,16 @@
       myCard.append(create('p', 'muted', 'دور المياه ليس لقسمك حالياً'));
     }
 
-    if (nbsToggle) myCard.append(nbsToggle.panel);
+    if (nbsToggle) {
+      myCard.append(nbsToggle.panel);
+      const actions = create('div', 'item-actions');
+      nbsToggle.btn.className = 'secondary-button';
+      actions.append(nbsToggle.btn);
+      myCard.append(actions);
+    }
     mySec.append(myCard);
     container.append(mySec);
+
 
     if (active.length) {
       const liveSec = create('div', 'water-detail-section');
