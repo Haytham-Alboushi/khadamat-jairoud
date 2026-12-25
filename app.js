@@ -794,25 +794,34 @@
         create('div', 'big-time', fmtShortWaterTime(myUpcoming.startEpoch)),
         create('p', 'muted', `تبدأ ${startStr}${endStr} (${fmtRelative(myUpcoming.startEpoch)})`)
       );
-    } else {
-      card.append(
-        create('h4', '', targetSec),
-        create('p', 'muted', 'لا يوجد ضخ لقسمك حالياً')
-      );
+     } else {
+      card.append(create('p', 'muted', `${targetSec} · لا يوجد ضخ لقسمك حالياً`));
 
-           const cityNow = active[0];
+      const cityNow = active[0];
       const cityNext = upcoming[0];
-        if (cityNow) {
+      if (cityNow) {
+        const head = create('h4', '');
+        const dot = create('span', 'live-dot');
+        dot.setAttribute('aria-hidden', 'true');
         const secTag = cityNow.sections.length ? ` (${cityNow.sections[0]})` : '';
-        const endStr = cityNow.endRaw ? ` · تنتهي ${humanClock(cityNow.endRaw, true)}` : '';
-        card.append(create('p', 'water-date', `تضخ الآن في: ${cityNow.nb}${secTag}${endStr}`));
+        head.append(dot, document.createTextNode(`تضخ الآن: ${cityNow.nb}${secTag}`));
+
+        const startStr = humanClock(new Intl.DateTimeFormat('en-GB', {
+          timeZone: CFG.TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false
+        }).format(new Date(cityNow.startEpoch)), false);
+        const endStr = cityNow.endRaw ? humanClock(cityNow.endRaw, true) : '';
+        const timeLine = endStr ? `بدأت ${startStr} · تنتهي ${endStr}` : `بدأت ${startStr}`;
+
+        card.append(head, create('p', 'muted', timeLine));
+
         const prog = buildSectionProgress(cityNow.sections[0] || '', cityNow);
         if (prog) card.append(prog.wrap);
-      }
-
-      else if (cityNext) {
+      } else if (cityNext) {
         const secTag = cityNext.sections.length ? ` (${cityNext.sections[0]})` : '';
-        card.append(create('p', 'water-date', `الدور القادم: ${cityNext.nb}${secTag} · ${fmtShortWaterTime(cityNext.startEpoch)}`));
+        card.append(
+          create('h4', '', `الدور القادم: ${cityNext.nb}${secTag}`),
+          create('p', 'muted', fmtShortWaterTime(cityNext.startEpoch))
+        );
       }
     }
 
