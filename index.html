@@ -214,7 +214,7 @@
         <div id="footer-ad" class="ad-slot"></div>
         <div id="ads-list" class="list"></div>
       </section>
-               <section id="push-subview" class="panel">
+              <section id="push-subview" class="panel">
         <h2 style="display:flex;align-items:center;gap:8px">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
@@ -222,12 +222,16 @@
           </svg>
           <span>الإشعارات</span>
         </h2>
-        <p id="push-status-text" class="muted">تنبيه لأحياء قسمك قبل دور المياه بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.</p>
-        <div class="item-actions">
+        <p id="push-status-text" class="muted">تنبيه قبل دور المياه في حيّك بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.</p>
+        <label for="push-hood-select">حيّك لتنبيهات المياه</label>
+        <select id="push-hood-select" class="field">
+          <option value="">اختر حيّك...</option>
+        </select>
+        <div class="item-actions" style="margin-top:12px">
           <button id="push-toggle-btn" class="primary-button" type="button">تفعيل الإشعارات</button>
           <button id="push-test-btn" class="secondary-button" type="button" hidden>إشعار تجريبي</button>
         </div>
-        <button id="push-scope-btn" class="secondary-button" type="button" hidden style="margin-top:10px;width:100%">نطاق الإشعارات: أحياء قسمك فقط</button>
+        <button id="push-scope-btn" class="secondary-button" type="button" hidden style="margin-top:10px;width:100%">النطاق: حيّك المحدد فقط</button>
       </section>
 
       <div id="floating-push-toast" class="floating-push-toast" role="status" aria-live="polite" hidden>
