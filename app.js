@@ -3353,4 +3353,270 @@ if ($('status-bar')) {
 
     refreshUI();
   })();
+    /* 13. نظام الإشعارات الفورية عبر Firebase Cloud Messaging (FCM) */
+  (function initWebPush() {
+    const toggleBtn = $('push-toggle-btn');
+    const scopeBtn = $('push-scope-btn');
+    const statusEl = $('push-status-text');
+    const toastEl = $('floating-push-toast');
+    const toastTitle = $('fpt-title');
+    const toastText = $('fpt-text');
+    const toastClose = $('fpt-close');
+    if (!toggleBtn || !statusEl) return;
+
+    const SCOPE_KEY = 'jeroud-push-all-sections';
+    const TOKEN_KEY = 'jeroud-fcm-token';
+    const VAPID_PUBLIC = 'BELChO6vIcH3V_gHIUyC93Wc-pTZExA43E1tFxQBR7MpY88mIzNWTAWjjMt62IVolZ25mbhYjJpcKm2LNgL-9V8';
+    let pendingAutoSubscribe = false;
+
+    const FIREBASE_CFG = {
+      apiKey: 'AIzaSyCuKMDvotgBUxqmz8WjmDddicNGlyZGU0E',
+      authDomain: 'https://firebaseapp.com',
+      projectId: 'jairoud',
+      storageBucket: 'jairoud.firebasestorage.app',
+      messagingSenderId: '872733832303',
+      appId: '1:872733832303:web:623268d993479318b7099a'
+    };
+
+    const isAllSections = () => {
+      try { return localStorage.getItem(SCOPE_KEY) === '1'; } catch { return false; }
+    };
+    const setAllSections = (val) => {
+      try { localStorage.setItem(SCOPE_KEY, val ? '1' : '0'); } catch {}
+    };
+    const getSavedToken = () => {
+      try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+    };
+    const setSavedToken = (t) => {
+      try { localStorage.setItem(TOKEN_KEY, t || ''); } catch {}
+    };
+
+    const playDopamineChime = () => {
+      try {
+        if (localStorage.getItem('jeroud-sound') === 'off') return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = new Array(587.33, 739.99, 880.0);
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.09 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.48);
+        });
+      } catch {}
+    };
+
+    let toastTimer = null;
+    const showFloatingToast = (title, body, targetUrl) => {
+      playDopamineChime();
+      if (!toastEl || !toastTitle || !toastText) return;
+      toastTitle.textContent = title || 'خدمات جيرود';
+      toastText.textContent = body || '';
+      toastEl.dataset.url = targetUrl || './#water';
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.hidden = true; }, 5500);
+    };
+
+    if (toastClose) {
+      toastClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(toastTimer);
+        if (toastEl) toastEl.hidden = true;
+      });
+    }
+    if (toastEl) {
+      toastEl.addEventListener('click', () => {
+        const u = toastEl.dataset.url || './#water';
+        toastEl.hidden = true;
+        if (u.includes('#pharmacies')) document.querySelector('[data-nav="pharmacies"]')?.click();
+        else if (u.includes('#water')) document.querySelector('[data-nav="water"]')?.click();
+      });
+    }
+
+    let fcmMessaging = null;
+    try {
+      if (window.firebase && !firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CFG);
+      }
+      if (window.firebase && firebase.messaging) {
+        fcmMessaging = firebase.messaging();
+        fcmMessaging.onMessage((payload) => {
+          const title = payload.notification?.title || payload.data?.title || 'خدمات جيرود';
+          const body = payload.notification?.body || payload.data?.body || '';
+          const url = payload.data?.url || './#water';
+          showFloatingToast(title, body, url);
+        });
+      }
+    } catch {}
+    const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
+
+    const syncTokenWithWorker = async (token) => {
+      const base = workerBase();
+      if (!base || !token) return false;
+      const res = await fetch(`${base}/push/subscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fcmToken: token,
+          hood: savedHood() || '',
+          section: nbSaved() || '',
+          allSections: isAllSections()
+        })
+      });
+      return res.ok;
+    };
+
+    const refreshUI = async () => {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        statusEl.textContent = isIOS && !isStandalone
+          ? 'لتفعيل الإشعارات على أجهزة آيفون، أضف التطبيق إلى الشاشة الرئيسية أولاً.'
+          : 'متصفحك الحالي لا يدعم إشعارات الخلفية.';
+        toggleBtn.hidden = false;
+        toggleBtn.disabled = true;
+        if (scopeBtn) scopeBtn.hidden = true;
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        statusEl.textContent = 'تم حظر الإشعارات من إعدادات المتصفح. يرجى السماح بها من إعدادات الموقع.';
+        toggleBtn.hidden = false;
+        toggleBtn.textContent = 'الإشعارات محظورة';
+        toggleBtn.disabled = true;
+        if (scopeBtn) scopeBtn.hidden = true;
+        return;
+      }
+
+      const token = getSavedToken();
+      const hood = savedHood();
+      const sec = nbSaved();
+      const all = isAllSections();
+
+      if (Notification.permission === 'granted' && token) {
+        toggleBtn.hidden = true;
+        statusEl.textContent = all
+          ? 'الإشعارات مفعّلة: تصلك مواعيد المياه لكافة أحياء جيرود، والصيدليات المناوبة والتنبيهات.'
+          : hood
+            ? `الإشعارات مفعّلة: تصلك مواعيد حي (${hood}) قبل ساعة وعند البدء، والصيدليات المناوبة.`
+            : sec
+              ? `الإشعارات مفعّلة: تصلك مواعيد (${sec}) والصيدليات المناوبة.`
+              : 'الإشعارات مفعّلة، اختر حيّك من الأعلى لتصلك مواعيده.';
+        if (scopeBtn) {
+          scopeBtn.hidden = false;
+          scopeBtn.textContent = all
+            ? 'نطاق التنبيهات: كافة أحياء وأقسام جيرود (اضغط للتخصيص لحيّك فقط)'
+            : `نطاق التنبيهات: حيّك (${hood || sec || 'المحدد'}) فقط (اضغط لتشمل كافة جيرود)`;
+        }
+      } else {
+        statusEl.textContent = 'تنبيه قبل دور المياه في حيّك بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.';
+        toggleBtn.hidden = false;
+        toggleBtn.textContent = 'تفعيل الإشعارات';
+        toggleBtn.className = 'primary-button';
+        toggleBtn.disabled = false;
+        if (scopeBtn) scopeBtn.hidden = true;
+      }
+    };
+
+    const startSubscribeFlow = async () => {
+      const hood = savedHood();
+      const sec = nbSaved();
+      if (!hood && !sec && !isAllSections()) {
+        pendingAutoSubscribe = true;
+        openPicker(false);
+        return;
+      }
+
+      toggleBtn.disabled = true;
+      try {
+        if (!fcmMessaging) throw new Error('FCM_UNAVAILABLE');
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          await refreshUI();
+          return;
+        }
+
+        statusEl.textContent = 'جارٍ تفعيل الإشعارات...';
+        const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+        await navigator.serviceWorker.ready;
+
+        const token = await fcmMessaging.getToken({
+          vapidKey: VAPID_PUBLIC,
+          serviceWorkerRegistration: swReg
+        });
+
+        if (!token) throw new Error('NO_TOKEN');
+        setSavedToken(token);
+
+        const saved = await syncTokenWithWorker(token);
+        if (!saved) throw new Error('SAVE_ERROR');
+
+        playDopamineChime();
+        await refreshUI();
+      } catch {
+        statusEl.textContent = 'تعذر تفعيل الإشعارات حالياً، تأكد من الاتصال بالإنترنت وحاول مجدداً.';
+        toggleBtn.disabled = false;
+      }
+    };
+
+    toggleBtn.addEventListener('click', startSubscribeFlow);
+
+    if (scopeBtn) {
+      scopeBtn.addEventListener('click', async () => {
+        scopeBtn.disabled = true;
+        const nextVal = !isAllSections();
+        setAllSections(nextVal);
+        try {
+          const token = getSavedToken();
+          if (token) {
+            await syncTokenWithWorker(token);
+            playDopamineChime();
+          }
+        } catch {}
+        scopeBtn.disabled = false;
+        await refreshUI();
+      });
+    }
+
+    document.addEventListener('jyr:nb-chosen', async () => {
+      if (pendingAutoSubscribe) {
+        pendingAutoSubscribe = false;
+        if (savedHood() || nbSaved()) {
+          await startSubscribeFlow();
+          return;
+        }
+      }
+      try {
+        const token = getSavedToken();
+        if (token) await syncTokenWithWorker(token);
+      } catch {}
+      await refreshUI();
+    });
+
+    if (Notification.permission === 'granted' && getSavedToken() && fcmMessaging) {
+      navigator.serviceWorker.register('./firebase-messaging-sw.js').then(async (swReg) => {
+        const freshToken = await fcmMessaging.getToken({
+          vapidKey: VAPID_PUBLIC,
+          serviceWorkerRegistration: swReg
+        }).catch(() => '');
+        if (freshToken && freshToken !== getSavedToken()) {
+          setSavedToken(freshToken);
+          await syncTokenWithWorker(freshToken);
+        }
+      }).catch(() => {});
+    }
+
+    refreshUI();
+  })();
  })();
