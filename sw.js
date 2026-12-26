@@ -119,8 +119,7 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'خدمات جيرود';
   const body = payload.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
   const targetUrl = payload.url || './#water';
-
-   const options = {
+  const options = {
     body,
     icon: './icons/badge-96.png',
     badge: './icons/badge-96.png',
