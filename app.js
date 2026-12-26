@@ -802,6 +802,7 @@
 
     if (myActive) {
       const head = create('h4', '');
+      card.classList.add('is-live');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
       head.append(dot, document.createTextNode(myActive.nb));
@@ -831,6 +832,7 @@
       const cityNext = upcoming[0];
       if (cityNow) {
         const head = create('h4', '');
+        card.classList.add('is-live');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
         head.append(dot, document.createTextNode(cityNow.nb));
