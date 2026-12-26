@@ -149,16 +149,17 @@ self.addEventListener('push', (event) => {
     ])
   );
 });
-
-// 6. فتح التطبيق المثبت عند لمس الإشعار
+// 6. فتح التطبيق المثبت عند لمس الإشعار (مع الحفاظ على مسار المستودع scope)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = new URL(event.notification.data?.url || './', self.location.origin).href;
+  const scopeUrl = self.registration.scope;
+  const rawTarget = String(event.notification.data?.url || './').replace(/^\.\//, '');
+  const targetUrl = new URL(rawTarget, scopeUrl).href;
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
       for (const client of clientsList) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        if (client.url.startsWith(scopeUrl) && 'focus' in client) {
           client.navigate(targetUrl).catch(() => {});
           return client.focus();
         }
