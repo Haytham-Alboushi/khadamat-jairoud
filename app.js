@@ -3372,7 +3372,7 @@ if ($('status-bar')) {
 
     if (Notification.permission === 'granted' && getSavedToken()) {
       ensureFcm().then(async (msg) => {
-        const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+const swReg = await navigator.serviceWorker.register('./sw.js');
         const freshToken = await msg.getToken({
           vapidKey: VAPID_PUBLIC,
           serviceWorkerRegistration: swReg
