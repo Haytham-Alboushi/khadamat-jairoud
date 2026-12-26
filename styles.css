@@ -3160,7 +3160,7 @@ body.assistant-mode .assistant-composer {
 #app-splash {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 99999;
   display: grid;
   place-items: center;
   background: var(--bg);
@@ -3183,6 +3183,8 @@ body.assistant-mode .assistant-composer {
 }
 
 .splash-inner img {
+  width: 84px;
+  height: 84px;
   border-radius: 22px;
   box-shadow: 0 14px 34px rgba(14, 107, 71, 0.18);
 }
@@ -3199,7 +3201,6 @@ body.assistant-mode .assistant-composer {
   font-weight: 600;
   color: var(--muted);
 }
-
 @keyframes splashPopIn {
   0% {
     opacity: 0;
