@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'jeroud-shell-174';
+const CACHE_VERSION = 'jeroud-shell-175';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const SHELL_ASSETS = [
 
 // 1. التثبيت وحفظ الملفات الأساسية بأمان دون فشل كلي عند ضعف الشبكة
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_VERSION).then(async (cache) => {
       await Promise.allSettled(
