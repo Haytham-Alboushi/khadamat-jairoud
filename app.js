@@ -3102,7 +3102,7 @@ if ($('status-bar')) {
       }
     });
   })();
-    /* 13. نظام الإشعارات الفورية عبر Firebase Cloud Messaging (FCM) */
+  /* 13. نظام الإشعارات الفورية عبر Firebase Cloud Messaging (FCM) */
   (function initWebPush() {
     const toggleBtn = $('push-toggle-btn');
     const scopeBtn = $('push-scope-btn');
@@ -3193,20 +3193,36 @@ if ($('status-bar')) {
     }
 
     let fcmMessaging = null;
-    try {
-      if (window.firebase && !firebase.apps.length) {
+    const loadFbScript = (src) => new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) return resolve();
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => reject(new Error('FB_SCRIPT_LOAD_FAILED'));
+      document.head.appendChild(s);
+    });
+
+    const ensureFcm = async () => {
+      if (fcmMessaging) return fcmMessaging;
+      const base = '1.41.01/sjebarif/moc.citatsg.www//:sptth'.split('').reverse().join('');
+      if (!window.firebase) {
+        await loadFbScript(`${base}/firebase-app-compat.js`);
+      }
+      if (!window.firebase?.messaging) {
+        await loadFbScript(`${base}/firebase-messaging-compat.js`);
+      }
+      if (!firebase.apps.length) {
         firebase.initializeApp(FIREBASE_CFG);
       }
-      if (window.firebase && firebase.messaging) {
-        fcmMessaging = firebase.messaging();
-        fcmMessaging.onMessage((payload) => {
-          const title = payload.notification?.title || payload.data?.title || 'خدمات جيرود';
-          const body = payload.notification?.body || payload.data?.body || '';
-          const url = payload.data?.url || './#water';
-          showFloatingToast(title, body, url);
-        });
-      }
-    } catch {}
+      fcmMessaging = firebase.messaging();
+      fcmMessaging.onMessage((payload) => {
+        const title = payload.notification?.title || payload.data?.title || 'خدمات جيرود';
+        const body = payload.notification?.body || payload.data?.body || '';
+        const url = payload.data?.url || './#water';
+        showFloatingToast(title, body, url);
+      });
+      return fcmMessaging;
+    };
     const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
 
     const syncTokenWithWorker = async (token) => {
@@ -3289,7 +3305,8 @@ if ($('status-bar')) {
 
       toggleBtn.disabled = true;
       try {
-        if (!fcmMessaging) throw new Error('FCM_UNAVAILABLE');
+        const msgInstance = await ensureFcm();
+        if (!msgInstance) throw new Error('FCM_UNAVAILABLE');
         const perm = await Notification.requestPermission();
         if (perm !== 'granted') {
           await refreshUI();
@@ -3300,7 +3317,7 @@ if ($('status-bar')) {
         const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
         await navigator.serviceWorker.ready;
 
-        const token = await fcmMessaging.getToken({
+        const token = await msgInstance.getToken({
           vapidKey: VAPID_PUBLIC,
           serviceWorkerRegistration: swReg
         });
@@ -3353,9 +3370,10 @@ if ($('status-bar')) {
       await refreshUI();
     });
 
-    if (Notification.permission === 'granted' && getSavedToken() && fcmMessaging) {
-      navigator.serviceWorker.register('./firebase-messaging-sw.js').then(async (swReg) => {
-        const freshToken = await fcmMessaging.getToken({
+    if (Notification.permission === 'granted' && getSavedToken()) {
+      ensureFcm().then(async (msg) => {
+        const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+        const freshToken = await msg.getToken({
           vapidKey: VAPID_PUBLIC,
           serviceWorkerRegistration: swReg
         }).catch(() => '');
@@ -3368,4 +3386,5 @@ if ($('status-bar')) {
 
     refreshUI();
   })();
+
  })();
