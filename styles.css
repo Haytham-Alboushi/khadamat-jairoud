@@ -1035,6 +1035,8 @@ button, a {
   margin: 0 0 14px;
 }
 #home-water-panel {
+  border-top: 3px solid var(--water);
+  background: linear-gradient(180deg, var(--water-bg), var(--surface) 75%);
   border-top-color: #0284C7;
 }
 #home-pharmacy-panel {
