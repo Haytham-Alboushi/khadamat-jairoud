@@ -3313,8 +3313,8 @@ if ($('status-bar')) {
 
         playDopamineChime();
         await refreshUI();
-      } catch {
-        statusEl.textContent = 'تعذر تفعيل الإشعارات حالياً، تأكد من الاتصال بالإنترنت وحاول مجدداً.';
+      } catch (err) {
+        statusEl.textContent = `سبب الفشل: ${err?.code || err?.message || String(err)}`;
         toggleBtn.disabled = false;
       }
     };
