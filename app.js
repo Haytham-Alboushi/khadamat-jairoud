@@ -3204,7 +3204,7 @@ if ($('status-bar')) {
 
     const ensureFcm = async () => {
       if (fcmMessaging) return fcmMessaging;
-      const base = '1.41.01/sjebarif/moc.citatsg.www//:sptth'.split('').reverse().join('');
+          const base = '1.41.01/sjebaserif/moc.citatsg.www//:sptth'.split('').reverse().join('');
       if (!window.firebase) {
         await loadFbScript(`${base}/firebase-app-compat.js`);
       }
