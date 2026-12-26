@@ -1,4 +1,4 @@
-const fbBase = '1.41.01/sjebaserif/moc.citatsg.www//:sptth'.split('').reverse().join('');
+const fbBase = '1.41.01/sjesaberif/moc.citatsg.www//:sptth'.split('').reverse().join('');
 importScripts(`${fbBase}/firebase-app-compat.js`);
 importScripts(`${fbBase}/firebase-messaging-compat.js`);
 firebase.initializeApp({
