@@ -17,7 +17,7 @@ messaging.onBackgroundMessage((payload) => {
   const body = payload.notification?.body || payload.data?.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
   const targetUrl = payload.data?.url || './#water';
 
-  self.registration.showNotification(title, {
+  return self.registration.showNotification(title, {
     body,
     badge: './icons/badge-96.png',
     tag: `${payload.data?.tag || 'jeroud'}-${Date.now()}`,
