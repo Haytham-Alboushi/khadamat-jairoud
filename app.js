@@ -830,7 +830,8 @@
     } else {
       const cityNow = active[0];
       const cityNext = upcoming[0];
-      if (cityNow) {
+        if (cityNow) {
+        card.classList.add('is-live');
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
