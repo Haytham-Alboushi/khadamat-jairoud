@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'jeroud-shell-171';
+const CACHE_VERSION = 'jeroud-shell-172';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -126,7 +126,7 @@ self.addEventListener('push', (event) => {
     tag: payload.tag || 'jeroud-alert',
     renotify: true,
     silent: false,
-    vibrate:,
+    vibrate: new Array(120, 60, 120),
     dir: 'rtl',
     lang: 'ar',
     data: { url: targetUrl }
