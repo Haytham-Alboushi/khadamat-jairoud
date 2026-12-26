@@ -3371,7 +3371,7 @@ if ($('status-bar')) {
 
     const FIREBASE_CFG = {
       apiKey: 'AIzaSyCuKMDvotgBUxqmz8WjmDddicNGlyZGU0E',
-      authDomain: 'https://firebaseapp.com',
+      authDomain: 'moc.ppaesaberif.duoriaj'.split('').reverse().join(''),
       projectId: 'jairoud',
       storageBucket: 'jairoud.firebasestorage.app',
       messagingSenderId: '872733832303',
