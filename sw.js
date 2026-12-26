@@ -120,8 +120,9 @@ self.addEventListener('push', (event) => {
   const body = payload.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
   const targetUrl = payload.url || './#water';
 
-  const options = {
+   const options = {
     body,
+    icon: './icons/badge-96.png',
     badge: './icons/badge-96.png',
     tag: payload.tag || 'jeroud-alert',
     renotify: true,
