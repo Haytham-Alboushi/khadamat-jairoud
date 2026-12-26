@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.haytham.jairoud",
+        "sha256_cert_fingerprints": ["8A:2F:E7:5E:E4:4A:99:7D:B1:39:4C:BB:B8:AD:72:CF:DD:2B:44:23:23:28:8C:9C:67:2A:7D:D1:91:4F:08:4E"]
+      }
+    }]
