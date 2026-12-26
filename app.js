@@ -913,7 +913,8 @@
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
     const myNbs = state.sectionNeighborhoods[targetSec] || [];
 
-    if (myActive) {
+      if (myActive) {
+      card.classList.add('is-live');
       const head = create('h4', '');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
