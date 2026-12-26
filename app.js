@@ -958,8 +958,7 @@
       liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'دور المياه الحالي في جيرود'));
       const liveList = create('div', 'list');
       otherActive.forEach((s) => {
-
-        const card = create('article', 'item-card pharmacy-card');
+const card = create('article', 'item-card pharmacy-card is-live');
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
