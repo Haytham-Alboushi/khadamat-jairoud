@@ -1422,19 +1422,20 @@
   }
 
   function renderAds() {}
-
   function renderAll() {
     const n = nbSaved();
+    const h = savedHood();
+    const displayLabel = h && n ? `${h} · ${n}` : (h || n || 'لم يُحدَّد بعد');
     ['home', 'water', 'settings'].forEach((k) => {
-      if ($(`${k}-nb-name`)) $(`${k}-nb-name`).textContent = n || 'لم يُحدَّد بعد';
+      if ($(`${k}-nb-name`)) $(`${k}-nb-name`).textContent = displayLabel;
     });
     if (n) {
       renderHomeWater($('home-water'), n);
       renderWaterDetail($('water-detail'), n);
     } else {
-          empty($('home-water'), 'اختر قسمك لعرض موعد المياه.');
-      empty($('water-detail'), 'اختر قسمك لعرض موعد المياه.');
-          if (!state.nbSkipped) openPicker(true);
+      empty($('home-water'), 'اختر حيّك لعرض موعد المياه.');
+      empty($('water-detail'), 'اختر حيّك لعرض موعد المياه.');
+      if (!state.nbSkipped) openPicker(true);
     }
 
     renderHomePharmacies();
