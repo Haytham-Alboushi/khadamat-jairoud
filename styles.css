@@ -2582,8 +2582,10 @@ body.assistant-mode .assistant-composer {
 .water-search-input {
   margin-bottom: 12px;
 }
-.water-live-card {
-  border-inline-start: 4px solid var(--pharm);
+.water-live-card,
+#home-water-panel .item-card.is-live,
+#water-view .item-card.is-live {
+  border-inline-start: 4px solid var(--water);
 }
 .pharm-time-group {
   margin-bottom: 18px;
