@@ -3102,10 +3102,9 @@ if ($('status-bar')) {
       }
     });
   })();
-    /* 13. نظام الإشعارات الفورية (Web Push + ربط تلقائي بالحي + الإشعار العائم + النغمة الأنيقة) */
+     /* 13. نظام الإشعارات الفورية (Web Push + ربط تلقائي بالحي + الإشعار العائم + النغمة الأنيقة) */
   (function initWebPush() {
     const toggleBtn = $('push-toggle-btn');
-    const testBtn = $('push-test-btn');
     const scopeBtn = $('push-scope-btn');
     const statusEl = $('push-status-text');
     const toastEl = $('floating-push-toast');
@@ -3115,6 +3114,8 @@ if ($('status-bar')) {
     if (!toggleBtn || !statusEl) return;
 
     const SCOPE_KEY = 'jeroud-push-all-sections';
+    let pendingAutoSubscribe = false;
+
     const isAllSections = () => {
       try { return localStorage.getItem(SCOPE_KEY) === '1'; } catch { return false; }
     };
@@ -3181,6 +3182,7 @@ if ($('status-bar')) {
         }
       });
     }
+
     const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
 
     const urlBase64ToUint8Array = (base64String) => {
@@ -3212,7 +3214,6 @@ if ($('status-bar')) {
       });
       return res.ok;
     };
-
     const refreshUI = async () => {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -3221,17 +3222,17 @@ if ($('status-bar')) {
         statusEl.textContent = isIOS && !isStandalone
           ? 'لتفعيل الإشعارات على أجهزة آيفون، أضف التطبيق إلى الشاشة الرئيسية أولاً.'
           : 'متصفحك الحالي لا يدعم إشعارات الخلفية.';
+        toggleBtn.hidden = false;
         toggleBtn.disabled = true;
-        if (testBtn) testBtn.hidden = true;
         if (scopeBtn) scopeBtn.hidden = true;
         return;
       }
 
       if (Notification.permission === 'denied') {
         statusEl.textContent = 'تم حظر الإشعارات من إعدادات المتصفح. يرجى السماح بها من إعدادات الموقع.';
+        toggleBtn.hidden = false;
         toggleBtn.textContent = 'الإشعارات محظورة';
         toggleBtn.disabled = true;
-        if (testBtn) testBtn.hidden = true;
         if (scopeBtn) scopeBtn.hidden = true;
         return;
       }
@@ -3243,37 +3244,36 @@ if ($('status-bar')) {
       const all = isAllSections();
 
       if (sub) {
+        toggleBtn.hidden = true;
         statusEl.textContent = all
-          ? 'الإشعارات مفعّلة لكافة أحياء وأقسام جيرود والصيدليات المناوبة.'
+          ? 'الإشعارات مفعّلة: تصلك مواعيد المياه لكافة أحياء جيرود، والصيدليات المناوبة والتنبيهات.'
           : hood
-            ? `الإشعارات مفعّلة لحي (${hood}) والصيدليات المناوبة.`
+            ? `الإشعارات مفعّلة: تصلك مواعيد حي (${hood}) قبل ساعة وعند البدء، والصيدليات المناوبة.`
             : sec
-              ? `الإشعارات مفعّلة لـ (${sec}) والصيدليات المناوبة.`
+              ? `الإشعارات مفعّلة: تصلك مواعيد (${sec}) والصيدليات المناوبة.`
               : 'الإشعارات مفعّلة، اختر حيّك من الأعلى لتصلك مواعيده.';
-        toggleBtn.textContent = 'إيقاف الإشعارات';
-        toggleBtn.className = 'secondary-button';
-        toggleBtn.disabled = false;
-        if (testBtn) testBtn.hidden = false;
         if (scopeBtn) {
           scopeBtn.hidden = false;
           scopeBtn.textContent = all
-            ? 'النطاق: كافة الأحياء والأقسام (اضغط للتخصيص لحيّك)'
-            : 'النطاق: حيّك المحدد فقط (اضغط لتفعيل كافة الأحياء)';
+            ? 'نطاق التنبيهات: كافة أحياء وأقسام جيرود (اضغط للتخصيص لحيّك فقط)'
+            : `نطاق التنبيهات: حيّك (${hood || sec || 'المحدد'}) فقط (اضغط لتشمل كافة جيرود)`;
         }
       } else {
         statusEl.textContent = 'تنبيه قبل دور المياه في حيّك بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.';
+        toggleBtn.hidden = false;
         toggleBtn.textContent = 'تفعيل الإشعارات';
         toggleBtn.className = 'primary-button';
         toggleBtn.disabled = false;
-        if (testBtn) testBtn.hidden = true;
         if (scopeBtn) scopeBtn.hidden = true;
       }
     };
-    toggleBtn.addEventListener('click', async () => {
+
+    const startSubscribeFlow = async () => {
       const hood = savedHood();
       const sec = nbSaved();
       if (!hood && !sec && !isAllSections()) {
-        statusEl.textContent = 'يرجى اختيار حيّك من الشاشة الرئيسية أولاً قبل تفعيل الإشعارات.';
+        pendingAutoSubscribe = true;
+        openPicker(false);
         return;
       }
 
@@ -3282,18 +3282,8 @@ if ($('status-bar')) {
         const reg = await getReg();
         if (!reg) throw new Error('SW_UNAVAILABLE');
         const existingSub = await reg.pushManager.getSubscription();
-
         if (existingSub) {
-          const endpoint = existingSub.endpoint;
-          await existingSub.unsubscribe();
-          const base = workerBase();
-          if (base) {
-            await fetch(`${base}/push/unsubscribe`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ endpoint })
-            }).catch(() => {});
-          }
+          await syncSubscription(existingSub);
           await refreshUI();
           return;
         }
@@ -3323,7 +3313,9 @@ if ($('status-bar')) {
         statusEl.textContent = 'تعذر تفعيل الإشعارات حالياً، تأكد من الاتصال بالإنترنت وحاول مجدداً.';
         toggleBtn.disabled = false;
       }
-    });
+    };
+
+    toggleBtn.addEventListener('click', startSubscribeFlow);
 
     if (scopeBtn) {
       scopeBtn.addEventListener('click', async () => {
@@ -3343,36 +3335,14 @@ if ($('status-bar')) {
       });
     }
 
-    if (testBtn) {
-      testBtn.addEventListener('click', async () => {
-        testBtn.disabled = true;
-        statusEl.textContent = 'جارٍ إرسال إشعار تجريبي...';
-        try {
-          const reg = await getReg();
-          const sub = reg ? await reg.pushManager.getSubscription() : null;
-          const base = workerBase();
-          if (!sub || !base) throw new Error('NO_SUB');
-          const res = await fetch(`${base}/push/test`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              subscription: sub.toJSON(),
-              section: isAllSections() ? 'كافة أحياء جيرود' : (savedHood() || nbSaved() || 'حيّك')
-            })
-          });
-          const info = await res.json().catch(() => ({}));
-          if (info.ok) statusEl.textContent = 'تم إرسال الإشعار التجريبي بنجاح.';
-          else statusEl.textContent = `تعذر الإرسال: ${info.error || info.status || res.status}`;
-        } catch {
-          statusEl.textContent = 'تعذر إرسال الإشعار التجريبي.';
-        } finally {
-          testBtn.disabled = false;
-          setTimeout(refreshUI, 3500);
-        }
-      });
-    }
-
     document.addEventListener('jyr:nb-chosen', async () => {
+      if (pendingAutoSubscribe) {
+        pendingAutoSubscribe = false;
+        if (savedHood() || nbSaved()) {
+          await startSubscribeFlow();
+          return;
+        }
+      }
       try {
         const reg = await getReg();
         const sub = reg ? await reg.pushManager.getSubscription() : null;
@@ -3383,5 +3353,4 @@ if ($('status-bar')) {
 
     refreshUI();
   })();
-
  })();
