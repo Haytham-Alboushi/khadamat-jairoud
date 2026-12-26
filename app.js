@@ -3102,12 +3102,11 @@ if ($('status-bar')) {
       }
     });
   })();
-    /* 13. نظام الإشعارات الفورية (Web Push + اختيار الحي + الإشعار العائم + النغمة الأنيقة) */
+    /* 13. نظام الإشعارات الفورية (Web Push + ربط تلقائي بالحي + الإشعار العائم + النغمة الأنيقة) */
   (function initWebPush() {
     const toggleBtn = $('push-toggle-btn');
     const testBtn = $('push-test-btn');
     const scopeBtn = $('push-scope-btn');
-    const hoodSelect = $('push-hood-select');
     const statusEl = $('push-status-text');
     const toastEl = $('floating-push-toast');
     const toastTitle = $('fpt-title');
@@ -3116,63 +3115,11 @@ if ($('status-bar')) {
     if (!toggleBtn || !statusEl) return;
 
     const SCOPE_KEY = 'jeroud-push-all-sections';
-    const HOOD_KEY = 'jeroud-push-hood';
-
     const isAllSections = () => {
       try { return localStorage.getItem(SCOPE_KEY) === '1'; } catch { return false; }
     };
     const setAllSections = (val) => {
       try { localStorage.setItem(SCOPE_KEY, val ? '1' : '0'); } catch {}
-    };
-    const getSavedHood = () => {
-      try { return String(localStorage.getItem(HOOD_KEY) || '').trim(); } catch { return ''; }
-    };
-    const setSavedHood = (val) => {
-      try { localStorage.setItem(HOOD_KEY, String(val || '').trim()); } catch {}
-    };
-
-    const populateHoods = () => {
-      if (!hoodSelect) return;
-      const seen = new Set();
-      const hoods = [];
-      const nbRows = Array.isArray(state.neighborhoodRows) ? state.neighborhoodRows : [];
-      for (const r of nbRows) {
-        const h = String(r?.name || r?.['الحي'] || '').trim();
-        if (h && !seen.has(h)) {
-          seen.add(h);
-          hoods.push(h);
-        }
-      }
-      if (!hoods.length) {
-        const rows = Array.isArray(state.data?.Water) ? state.data.Water : [];
-        for (const r of rows) {
-          const raw = String(r?.neighborhood || r?.['الحي'] || '').trim();
-          if (!raw) continue;
-          for (const part of raw.split(/\s*\+\s*|،|,/)) {
-            const h = part.trim();
-            if (h && !seen.has(h)) {
-              seen.add(h);
-              hoods.push(h);
-            }
-          }
-        }
-      }
-      const saved = getSavedHood();
-      hoodSelect.innerHTML = '<option value="">اختر حيّك...</option>';
-      hoods.forEach((h) => {
-        const opt = document.createElement('option');
-        opt.value = h;
-        opt.textContent = h;
-        if (h === saved) opt.selected = true;
-        hoodSelect.appendChild(opt);
-      });
-      if (saved && !seen.has(saved)) {
-        const opt = document.createElement('option');
-        opt.value = saved;
-        opt.textContent = saved;
-        opt.selected = true;
-        hoodSelect.appendChild(opt);
-      }
     };
 
     const playDopamineChime = () => {
@@ -3198,6 +3145,7 @@ if ($('status-bar')) {
         });
       } catch {}
     };
+
     let toastTimer = null;
     const showFloatingToast = (title, body, targetUrl) => {
       playDopamineChime();
@@ -3233,7 +3181,6 @@ if ($('status-bar')) {
         }
       });
     }
-
     const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
 
     const urlBase64ToUint8Array = (base64String) => {
@@ -3253,13 +3200,12 @@ if ($('status-bar')) {
     const syncSubscription = async (sub) => {
       const base = workerBase();
       if (!base || !sub) return false;
-      const hood = getSavedHood();
       const res = await fetch(`${base}/push/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subscription: sub.toJSON(),
-          hood,
+          hood: savedHood() || '',
           section: nbSaved() || '',
           allSections: isAllSections()
         })
@@ -3268,7 +3214,6 @@ if ($('status-bar')) {
     };
 
     const refreshUI = async () => {
-      populateHoods();
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
@@ -3293,7 +3238,8 @@ if ($('status-bar')) {
 
       const reg = await getReg();
       const sub = reg ? await reg.pushManager.getSubscription() : null;
-      const hood = getSavedHood();
+      const hood = savedHood();
+      const sec = nbSaved();
       const all = isAllSections();
 
       if (sub) {
@@ -3301,7 +3247,9 @@ if ($('status-bar')) {
           ? 'الإشعارات مفعّلة لكافة أحياء وأقسام جيرود والصيدليات المناوبة.'
           : hood
             ? `الإشعارات مفعّلة لحي (${hood}) والصيدليات المناوبة.`
-            : 'الإشعارات مفعّلة، اختر حيّك من القائمة لتصلك مواعيده.';
+            : sec
+              ? `الإشعارات مفعّلة لـ (${sec}) والصيدليات المناوبة.`
+              : 'الإشعارات مفعّلة، اختر حيّك من الأعلى لتصلك مواعيده.';
         toggleBtn.textContent = 'إيقاف الإشعارات';
         toggleBtn.className = 'secondary-button';
         toggleBtn.disabled = false;
@@ -3321,25 +3269,11 @@ if ($('status-bar')) {
         if (scopeBtn) scopeBtn.hidden = true;
       }
     };
-    if (hoodSelect) {
-      hoodSelect.addEventListener('change', async () => {
-        setSavedHood(hoodSelect.value);
-        try {
-          const reg = await getReg();
-          const sub = reg ? await reg.pushManager.getSubscription() : null;
-          if (sub) {
-            await syncSubscription(sub);
-            playDopamineChime();
-          }
-        } catch {}
-        await refreshUI();
-      });
-    }
-
     toggleBtn.addEventListener('click', async () => {
-      const hood = getSavedHood();
-      if (!hood && !isAllSections()) {
-        statusEl.textContent = 'يرجى اختيار حيّك من القائمة أولاً قبل تفعيل الإشعارات.';
+      const hood = savedHood();
+      const sec = nbSaved();
+      if (!hood && !sec && !isAllSections()) {
+        statusEl.textContent = 'يرجى اختيار حيّك من الشاشة الرئيسية أولاً قبل تفعيل الإشعارات.';
         return;
       }
 
@@ -3408,6 +3342,7 @@ if ($('status-bar')) {
         await refreshUI();
       });
     }
+
     if (testBtn) {
       testBtn.addEventListener('click', async () => {
         testBtn.disabled = true;
@@ -3422,7 +3357,7 @@ if ($('status-bar')) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               subscription: sub.toJSON(),
-              section: isAllSections() ? 'كافة أحياء جيرود' : (getSavedHood() || 'حيّك')
+              section: isAllSections() ? 'كافة أحياء جيرود' : (savedHood() || nbSaved() || 'حيّك')
             })
           });
           const info = await res.json().catch(() => ({}));
@@ -3437,7 +3372,16 @@ if ($('status-bar')) {
       });
     }
 
-    document.addEventListener('jyr:data-ready', populateHoods);
+    document.addEventListener('jyr:nb-chosen', async () => {
+      try {
+        const reg = await getReg();
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        if (sub) await syncSubscription(sub);
+      } catch {}
+      await refreshUI();
+    });
+
     refreshUI();
   })();
+
  })();
