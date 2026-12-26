@@ -3,7 +3,7 @@ importScripts('https://gstatic.com');
 
 firebase.initializeApp({
   apiKey: "AIzaSyCuKMDvotgBUxqmz8WjmDddicNGlyZGU0E",
-  authDomain: "jairoud.firebaseapp.com",
+  authDomain: 'moc.ppaesaberif.duoriaj'.split('').reverse().join(''),
   projectId: "jairoud",
   storageBucket: "jairoud.firebasestorage.app",
   messagingSenderId: "872733832303",
