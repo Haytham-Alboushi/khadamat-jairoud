@@ -1528,6 +1528,38 @@ button, a {
   color: var(--water);
   line-height: 1.4;
 }
+.nb-sec-group {
+  margin-top: 14px;
+}
+.nb-sec-group:first-child {
+  margin-top: 4px;
+}
+.nb-sec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+  font-size: calc(13px * var(--fs-scale));
+  font-weight: 800;
+  color: var(--water);
+}
+.nb-sec-count {
+  font-size: calc(11.5px * var(--fs-scale));
+  font-weight: 700;
+  color: var(--muted);
+}
+.nb-hood-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: calc(11.5px * var(--fs-scale));
+  font-weight: 700;
+  color: color-mix(in srgb, var(--water) 70%, var(--text));
+  background: color-mix(in srgb, var(--water) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--water) 24%, var(--line));
+  white-space: nowrap;
+}
 .nb-item-sub {
   font-size: calc(13.5px * var(--fs-scale));
   font-weight: 600;
