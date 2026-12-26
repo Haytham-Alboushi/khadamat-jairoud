@@ -3201,11 +3201,13 @@ if ($('status-bar')) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ subscription: sub.toJSON(), section: nbSaved() || 'قسمك' })
           });
-          if (res.ok) {
-            statusEl.textContent = 'تم إرسال الإشعار التجريبي، سيظهر على جهازك خلال ثوانٍ.';
+               const info = await res.json().catch(() => ({}));
+          if (info.ok) {
+            statusEl.textContent = `نجح الإرسال (${info.status}) إلى ${info.endpointHost}`;
           } else {
-            statusEl.textContent = 'تعذر إرسال الإشعار التجريبي حالياً.';
+            statusEl.textContent = `فشل الإرسال: ${info.error || info.status || res.status}`;
           }
+
         } catch {
           statusEl.textContent = 'تعذر إرسال الإشعار التجريبي.';
         } finally {
