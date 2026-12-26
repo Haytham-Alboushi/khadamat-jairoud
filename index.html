@@ -369,22 +369,19 @@
       </svg>
     </span>
   </button>
-  <script src="data.js?v=20" defer></script>
-    
-   <script>
+    <script src="data.js?v=20" defer></script>
+  <script>
     (function () {
       var base = '1.41.01/sjebarif/moc.citatsg.www//:sptth'.split('').reverse().join('');
       ['firebase-app-compat.js', 'firebase-messaging-compat.js'].forEach(function (file) {
         var s = document.createElement('script');
         s.src = base + '/' + file;
-        s.async = false;
+        s.defer = true;
         document.head.appendChild(s);
       });
     })();
   </script>
-  <script src="app.js?v=108"></script>
-
-    <script src="share.js?v=11" defer></script>
-
+  <script src="app.js?v=109" defer></script>
+  <script src="share.js?v=11" defer></script>
 </body>
 </html>
