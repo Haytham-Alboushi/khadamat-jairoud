@@ -9,7 +9,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0E6B47",
+  "background_color": "#0b0f0d",
   "theme_color": "#F4F9F6",
   "icons": [
     {
@@ -25,7 +25,7 @@
       "purpose": "any"
     },
     {
-      "src": "icons/maskable-512.png",
+      "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
