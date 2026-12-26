@@ -3314,7 +3314,7 @@ if ($('status-bar')) {
         }
 
         statusEl.textContent = 'جارٍ تفعيل الإشعارات...';
-        const swReg = await navigator.serviceWorker.register('./firebase-messaging-sw.js');
+    const swReg = await navigator.serviceWorker.register('./sw.js');
         await navigator.serviceWorker.ready;
 
         const token = await msgInstance.getToken({
