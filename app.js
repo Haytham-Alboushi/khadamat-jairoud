@@ -3055,13 +3055,90 @@ if ($('status-bar')) {
       }
     });
   })();
-    /* 13. نظام الإشعارات الفورية (Web Push Notifications) */
+   /* 13. نظام الإشعارات الفورية (Web Push + الإشعار العائم + النغمة الأنيقة) */
   (function initWebPush() {
     const toggleBtn = $('push-toggle-btn');
     const testBtn = $('push-test-btn');
+    const scopeBtn = $('push-scope-btn');
     const statusEl = $('push-status-text');
+    const toastEl = $('floating-push-toast');
+    const toastTitle = $('fpt-title');
+    const toastText = $('fpt-text');
+    const toastClose = $('fpt-close');
     if (!toggleBtn || !statusEl) return;
 
+    const SCOPE_KEY = 'jeroud-push-all-sections';
+    const isAllSections = () => {
+      try { return localStorage.getItem(SCOPE_KEY) === '1'; } catch { return false; }
+    };
+    const setAllSections = (val) => {
+      try { localStorage.setItem(SCOPE_KEY, val ? '1' : '0'); } catch {}
+    };
+
+    const playDopamineChime = () => {
+      try {
+        if (localStorage.getItem('jeroud-sound') === 'off') return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [587.33, 739.99, 880.0];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.09 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.48);
+        });
+      } catch {}
+    };
+
+    let toastTimer = null;
+    const showFloatingToast = (title, body, targetUrl) => {
+      playDopamineChime();
+      if (!toastEl || !toastTitle || !toastText) return;
+      toastTitle.textContent = title || 'خدمات جيرود';
+      toastText.textContent = body || '';
+      toastEl.dataset.url = targetUrl || './#water';
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.hidden = true;
+      }, 5500);
+    };
+
+    if (toastClose) {
+      toastClose.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearTimeout(toastTimer);
+        if (toastEl) toastEl.hidden = true;
+      });
+    }
+    if (toastEl) {
+      toastEl.addEventListener('click', () => {
+        const u = toastEl.dataset.url || './#water';
+        toastEl.hidden = true;
+        if (u.includes('#pharmacies')) {
+          document.querySelector('[data-nav="pharmacies"]')?.click();
+        } else if (u.includes('#water')) {
+          document.querySelector('[data-nav="water"]')?.click();
+        }
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', (event) => {
+        if (event.data?.type === 'JEROUD_PUSH_RECEIVED') {
+          showFloatingToast(event.data.title, event.data.body, event.data.url);
+        }
+      });
+    }
     const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
 
     const urlBase64ToUint8Array = (base64String) => {
@@ -3084,7 +3161,11 @@ if ($('status-bar')) {
       const res = await fetch(`${base}/push/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subscription: sub.toJSON(), section })
+        body: JSON.stringify({
+          subscription: sub.toJSON(),
+          section,
+          allSections: isAllSections()
+        })
       });
       return res.ok;
     };
@@ -3094,13 +3175,12 @@ if ($('status-bar')) {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
       if (!('Notification' in window) || !('PushManager' in window)) {
-        if (isIOS && !isStandalone) {
-          statusEl.textContent = 'لتفعيل الإشعارات على أجهزة آيفون، أضف التطبيق إلى الشاشة الرئيسية أولاً.';
-        } else {
-          statusEl.textContent = 'متصفحك الحالي لا يدعم إشعارات الخلفية.';
-        }
+        statusEl.textContent = isIOS && !isStandalone
+          ? 'لتفعيل الإشعارات على أجهزة آيفون، أضف التطبيق إلى الشاشة الرئيسية أولاً.'
+          : 'متصفحك الحالي لا يدعم إشعارات الخلفية.';
         toggleBtn.disabled = true;
         if (testBtn) testBtn.hidden = true;
+        if (scopeBtn) scopeBtn.hidden = true;
         return;
       }
 
@@ -3109,33 +3189,43 @@ if ($('status-bar')) {
         toggleBtn.textContent = 'الإشعارات محظورة';
         toggleBtn.disabled = true;
         if (testBtn) testBtn.hidden = true;
+        if (scopeBtn) scopeBtn.hidden = true;
         return;
       }
 
       const reg = await getReg();
       const sub = reg ? await reg.pushManager.getSubscription() : null;
       const sec = nbSaved();
+      const all = isAllSections();
 
       if (sub) {
-        statusEl.textContent = sec
-          ? `الإشعارات مفعّلة حالياً لـ (${sec}) وستصلك التنبيهات حتى والتطبيق مغلق.`
-          : 'الإشعارات مفعّلة، اختر قسمك من الرئيسية لتصلك مواعيده تلقائياً.';
+        statusEl.textContent = all
+          ? 'الإشعارات مفعّلة لكافة أقسام وأحياء جيرود والصيدليات المناوبة.'
+          : sec
+            ? `الإشعارات مفعّلة لأحياء (${sec}) والصيدليات المناوبة.`
+            : 'الإشعارات مفعّلة، اختر قسمك من الرئيسية لتصلك مواعيد أحيائه.';
         toggleBtn.textContent = 'إيقاف الإشعارات';
         toggleBtn.className = 'secondary-button';
         toggleBtn.disabled = false;
         if (testBtn) testBtn.hidden = false;
+        if (scopeBtn) {
+          scopeBtn.hidden = false;
+          scopeBtn.textContent = all
+            ? 'النطاق: كافة الأقسام والأحياء (اضغط للتخصيص لقسمك)'
+            : 'النطاق: أحياء قسمك فقط (اضغط لتفعيل كافة الأقسام)';
+        }
       } else {
-        statusEl.textContent = 'استلم تنبيهاً فورياً عند بدء دور المياه في قسمك حتى والتطبيق مغلق.';
+        statusEl.textContent = 'تنبيه لأحياء قسمك قبل دور المياه بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.';
         toggleBtn.textContent = 'تفعيل الإشعارات';
         toggleBtn.className = 'primary-button';
         toggleBtn.disabled = false;
         if (testBtn) testBtn.hidden = true;
+        if (scopeBtn) scopeBtn.hidden = true;
       }
     };
-
     toggleBtn.addEventListener('click', async () => {
       const sec = nbSaved();
-      if (!sec) {
+      if (!sec && !isAllSections()) {
         statusEl.textContent = 'يرجى اختيار قسمك من الشاشة الرئيسية أولاً قبل تفعيل الإشعارات.';
         return;
       }
@@ -3180,6 +3270,7 @@ if ($('status-bar')) {
 
         const saved = await syncSubscription(newSub, sec);
         if (!saved) throw new Error('SAVE_ERROR');
+        playDopamineChime();
         await refreshUI();
       } catch {
         statusEl.textContent = 'تعذر تفعيل الإشعارات حالياً، تأكد من الاتصال بالإنترنت وحاول مجدداً.';
@@ -3187,6 +3278,23 @@ if ($('status-bar')) {
       }
     });
 
+    if (scopeBtn) {
+      scopeBtn.addEventListener('click', async () => {
+        scopeBtn.disabled = true;
+        const nextVal = !isAllSections();
+        setAllSections(nextVal);
+        try {
+          const reg = await getReg();
+          const sub = reg ? await reg.pushManager.getSubscription() : null;
+          if (sub) {
+            await syncSubscription(sub, nbSaved());
+            playDopamineChime();
+          }
+        } catch {}
+        scopeBtn.disabled = false;
+        await refreshUI();
+      });
+    }
     if (testBtn) {
       testBtn.addEventListener('click', async () => {
         testBtn.disabled = true;
@@ -3199,15 +3307,17 @@ if ($('status-bar')) {
           const res = await fetch(`${base}/push/test`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ subscription: sub.toJSON(), section: nbSaved() || 'قسمك' })
+            body: JSON.stringify({
+              subscription: sub.toJSON(),
+              section: isAllSections() ? 'كافة أقسام جيرود' : (nbSaved() || 'قسمك')
+            })
           });
-               const info = await res.json().catch(() => ({}));
+          const info = await res.json().catch(() => ({}));
           if (info.ok) {
-            statusEl.textContent = `نجح الإرسال (${info.status}) إلى ${info.endpointHost}`;
+            statusEl.textContent = 'تم إرسال الإشعار التجريبي بنجاح.';
           } else {
-            statusEl.textContent = `فشل الإرسال: ${info.error || info.status || res.status}`;
+            statusEl.textContent = `تعذر الإرسال: ${info.error || info.status || res.status}`;
           }
-
         } catch {
           statusEl.textContent = 'تعذر إرسال الإشعار التجريبي.';
         } finally {
@@ -3241,5 +3351,4 @@ if ($('status-bar')) {
     });
 
     refreshUI();
-  })();
   })();
