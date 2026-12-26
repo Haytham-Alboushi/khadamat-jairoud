@@ -197,31 +197,32 @@
     return false;
   }
 
-   function formatWaterShareMessage(lines) {
+    function formatWaterShareMessage(lines) {
     const clean = [];
-    const rangeLine = lines.find((l) => /^من\s+\d/.test(l));
-    const endLine = lines.find((l) => /^تنتهي\s+/.test(l));
-    const startLine = lines.find((l) => /^بدأت\s+/.test(l));
+    const endLine = lines.find((l) => /^(?:تنتهي|ينتهي)\s*:?\s*/.test(l));
+    const startLine = lines.find((l) => /^(?:بدأت|تبدأ|يبدأ)\s*:?\s*/.test(l));
     const remLine = lines.find((l) => /^متبقي\s+/.test(l));
 
-    if (rangeLine || endLine) {
+    if (endLine) {
       const hood = lines[0] && !/^القسم\s+/.test(lines[0]) ? lines[0] : '';
-      const sec = document.getElementById('home-nb-name')?.textContent?.trim();
-      const secTag = sec && !/لم يُحدَّد/.test(sec) && !hood.includes(sec) ? ` (${sec})` : '';
+      const secLine = lines.find((l) => /(?:دور المياه في|الدور القادم)\s*·?\s*القسم/.test(l));
+      const secMatch = secLine?.match(/القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)/);
+      const secTag = secMatch && !hood.includes(secMatch[0]) ? ` (${secMatch[0]})` : '';
       if (hood) clean.push(`دور المياه الآن: ${hood}${secTag}`);
-      if (rangeLine) {
-        clean.push(rangeLine);
-      } else if (startLine && endLine) {
-        clean.push(`من ${startLine.replace(/^بدأت\s+/, '')} حتى ${endLine.replace(/^تنتهي\s+/, '')}`);
-      } else if (endLine) {
-        clean.push(endLine);
+
+      const cleanStart = startLine ? startLine.replace(/^(?:بدأت|تبدأ|يبدأ)\s*:?\s*/, '') : '';
+      const cleanEnd = endLine.replace(/^(?:تنتهي|ينتهي)\s*:?\s*/, '');
+      if (cleanStart) {
+        clean.push(`من ${cleanStart} حتى ${cleanEnd}`);
+      } else {
+        clean.push(`ينتهي: ${cleanEnd}`);
       }
       if (remLine) clean.push(remLine);
       return wrapMessage('💧 *مواعيد المياه - خدمات جيرود*', clean);
     }
 
     const fallback = lines.filter(
-      (l) => !/(ليس لحيك|ليس لقسمك|ليس لـ|لا يوجد ضخ|لم تُضف)/.test(l) &&
+      (l) => !/(ليس لحيك|ليس لقسمك|ليس لـ|لا يوجد دور مياه|لم تُضف)/.test(l) &&
              !/^القسم\s+(الأول|الثاني|الثالث|الرابع|الخامس|السادس)$/.test(l)
     );
     if (!fallback.length) return '';
