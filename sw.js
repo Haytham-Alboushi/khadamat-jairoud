@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'jeroud-shell-166';
+const CACHE_VERSION = 'jeroud-shell-167';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -103,6 +103,51 @@ self.addEventListener('fetch', (event) => {
           headers: { 'Content-Type': 'text/plain;charset=utf-8' }
         }
       );
+    })
+  );
+});
+// 5. استقبال الإشعارات الفورية في الخلفية (Web Push)
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : '' };
+  }
+
+  const title = payload.title || 'خدمات جيرود';
+  const options = {
+    body: payload.body || 'تحديث جديد في مواعيد المياه أو التنبيهات.',
+    icon: './icons/icon-192.png',
+    badge: './icons/favicon-32.png',
+    tag: payload.tag || 'jeroud-alert',
+    renotify: true,
+    dir: 'rtl',
+    lang: 'ar',
+    data: {
+      url: payload.url || './#water'
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// 6. فتح التطبيق المثبت عند لمس الإشعار
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = new URL(event.notification.data?.url || './', self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+      for (const client of clientsList) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          client.navigate(targetUrl).catch(() => {});
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });
