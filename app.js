@@ -3055,11 +3055,12 @@ if ($('status-bar')) {
       }
     });
   })();
-   /* 13. نظام الإشعارات الفورية (Web Push + الإشعار العائم + النغمة الأنيقة) */
+    /* 13. نظام الإشعارات الفورية (Web Push + اختيار الحي + الإشعار العائم + النغمة الأنيقة) */
   (function initWebPush() {
     const toggleBtn = $('push-toggle-btn');
     const testBtn = $('push-test-btn');
     const scopeBtn = $('push-scope-btn');
+    const hoodSelect = $('push-hood-select');
     const statusEl = $('push-status-text');
     const toastEl = $('floating-push-toast');
     const toastTitle = $('fpt-title');
@@ -3068,11 +3069,63 @@ if ($('status-bar')) {
     if (!toggleBtn || !statusEl) return;
 
     const SCOPE_KEY = 'jeroud-push-all-sections';
+    const HOOD_KEY = 'jeroud-push-hood';
+
     const isAllSections = () => {
       try { return localStorage.getItem(SCOPE_KEY) === '1'; } catch { return false; }
     };
     const setAllSections = (val) => {
       try { localStorage.setItem(SCOPE_KEY, val ? '1' : '0'); } catch {}
+    };
+    const getSavedHood = () => {
+      try { return String(localStorage.getItem(HOOD_KEY) || '').trim(); } catch { return ''; }
+    };
+    const setSavedHood = (val) => {
+      try { localStorage.setItem(HOOD_KEY, String(val || '').trim()); } catch {}
+    };
+
+    const populateHoods = () => {
+      if (!hoodSelect) return;
+      const seen = new Set();
+      const hoods = [];
+      const nbRows = Array.isArray(state.neighborhoodRows) ? state.neighborhoodRows : [];
+      for (const r of nbRows) {
+        const h = String(r?.name || r?.['الحي'] || '').trim();
+        if (h && !seen.has(h)) {
+          seen.add(h);
+          hoods.push(h);
+        }
+      }
+      if (!hoods.length) {
+        const rows = Array.isArray(state.data?.Water) ? state.data.Water : [];
+        for (const r of rows) {
+          const raw = String(r?.neighborhood || r?.['الحي'] || '').trim();
+          if (!raw) continue;
+          for (const part of raw.split(/\s*\+\s*|،|,/)) {
+            const h = part.trim();
+            if (h && !seen.has(h)) {
+              seen.add(h);
+              hoods.push(h);
+            }
+          }
+        }
+      }
+      const saved = getSavedHood();
+      hoodSelect.innerHTML = '<option value="">اختر حيّك...</option>';
+      hoods.forEach((h) => {
+        const opt = document.createElement('option');
+        opt.value = h;
+        opt.textContent = h;
+        if (h === saved) opt.selected = true;
+        hoodSelect.appendChild(opt);
+      });
+      if (saved && !seen.has(saved)) {
+        const opt = document.createElement('option');
+        opt.value = saved;
+        opt.textContent = saved;
+        opt.selected = true;
+        hoodSelect.appendChild(opt);
+      }
     };
 
     const playDopamineChime = () => {
@@ -3082,7 +3135,7 @@ if ($('status-bar')) {
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
         const now = ctx.currentTime;
-        const notes = [587.33, 739.99, 880.0];
+        const notes = new Array(587.33, 739.99, 880.0);
         notes.forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -3098,7 +3151,6 @@ if ($('status-bar')) {
         });
       } catch {}
     };
-
     let toastTimer = null;
     const showFloatingToast = (title, body, targetUrl) => {
       playDopamineChime();
@@ -3108,9 +3160,7 @@ if ($('status-bar')) {
       toastEl.dataset.url = targetUrl || './#water';
       toastEl.hidden = false;
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toastEl.hidden = true;
-      }, 5500);
+      toastTimer = setTimeout(() => { toastEl.hidden = true; }, 5500);
     };
 
     if (toastClose) {
@@ -3124,11 +3174,8 @@ if ($('status-bar')) {
       toastEl.addEventListener('click', () => {
         const u = toastEl.dataset.url || './#water';
         toastEl.hidden = true;
-        if (u.includes('#pharmacies')) {
-          document.querySelector('[data-nav="pharmacies"]')?.click();
-        } else if (u.includes('#water')) {
-          document.querySelector('[data-nav="water"]')?.click();
-        }
+        if (u.includes('#pharmacies')) document.querySelector('[data-nav="pharmacies"]')?.click();
+        else if (u.includes('#water')) document.querySelector('[data-nav="water"]')?.click();
       });
     }
 
@@ -3139,6 +3186,7 @@ if ($('status-bar')) {
         }
       });
     }
+
     const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
 
     const urlBase64ToUint8Array = (base64String) => {
@@ -3155,15 +3203,17 @@ if ($('status-bar')) {
       return (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.ready);
     };
 
-    const syncSubscription = async (sub, section) => {
+    const syncSubscription = async (sub) => {
       const base = workerBase();
       if (!base || !sub) return false;
+      const hood = getSavedHood();
       const res = await fetch(`${base}/push/subscribe`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           subscription: sub.toJSON(),
-          section,
+          hood,
+          section: nbSaved() || '',
           allSections: isAllSections()
         })
       });
@@ -3171,6 +3221,7 @@ if ($('status-bar')) {
     };
 
     const refreshUI = async () => {
+      populateHoods();
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
@@ -3195,15 +3246,15 @@ if ($('status-bar')) {
 
       const reg = await getReg();
       const sub = reg ? await reg.pushManager.getSubscription() : null;
-      const sec = nbSaved();
+      const hood = getSavedHood();
       const all = isAllSections();
 
       if (sub) {
         statusEl.textContent = all
-          ? 'الإشعارات مفعّلة لكافة أقسام وأحياء جيرود والصيدليات المناوبة.'
-          : sec
-            ? `الإشعارات مفعّلة لأحياء (${sec}) والصيدليات المناوبة.`
-            : 'الإشعارات مفعّلة، اختر قسمك من الرئيسية لتصلك مواعيد أحيائه.';
+          ? 'الإشعارات مفعّلة لكافة أحياء وأقسام جيرود والصيدليات المناوبة.'
+          : hood
+            ? `الإشعارات مفعّلة لحي (${hood}) والصيدليات المناوبة.`
+            : 'الإشعارات مفعّلة، اختر حيّك من القائمة لتصلك مواعيده.';
         toggleBtn.textContent = 'إيقاف الإشعارات';
         toggleBtn.className = 'secondary-button';
         toggleBtn.disabled = false;
@@ -3211,11 +3262,11 @@ if ($('status-bar')) {
         if (scopeBtn) {
           scopeBtn.hidden = false;
           scopeBtn.textContent = all
-            ? 'النطاق: كافة الأقسام والأحياء (اضغط للتخصيص لقسمك)'
-            : 'النطاق: أحياء قسمك فقط (اضغط لتفعيل كافة الأقسام)';
+            ? 'النطاق: كافة الأحياء والأقسام (اضغط للتخصيص لحيّك)'
+            : 'النطاق: حيّك المحدد فقط (اضغط لتفعيل كافة الأحياء)';
         }
       } else {
-        statusEl.textContent = 'تنبيه لأحياء قسمك قبل دور المياه بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.';
+        statusEl.textContent = 'تنبيه قبل دور المياه في حيّك بساعة وعند البدء، وقبل الصيدليات المناوبة بساعة.';
         toggleBtn.textContent = 'تفعيل الإشعارات';
         toggleBtn.className = 'primary-button';
         toggleBtn.disabled = false;
@@ -3223,10 +3274,25 @@ if ($('status-bar')) {
         if (scopeBtn) scopeBtn.hidden = true;
       }
     };
+    if (hoodSelect) {
+      hoodSelect.addEventListener('change', async () => {
+        setSavedHood(hoodSelect.value);
+        try {
+          const reg = await getReg();
+          const sub = reg ? await reg.pushManager.getSubscription() : null;
+          if (sub) {
+            await syncSubscription(sub);
+            playDopamineChime();
+          }
+        } catch {}
+        await refreshUI();
+      });
+    }
+
     toggleBtn.addEventListener('click', async () => {
-      const sec = nbSaved();
-      if (!sec && !isAllSections()) {
-        statusEl.textContent = 'يرجى اختيار قسمك من الشاشة الرئيسية أولاً قبل تفعيل الإشعارات.';
+      const hood = getSavedHood();
+      if (!hood && !isAllSections()) {
+        statusEl.textContent = 'يرجى اختيار حيّك من القائمة أولاً قبل تفعيل الإشعارات.';
         return;
       }
 
@@ -3268,7 +3334,7 @@ if ($('status-bar')) {
           applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
         });
 
-        const saved = await syncSubscription(newSub, sec);
+        const saved = await syncSubscription(newSub);
         if (!saved) throw new Error('SAVE_ERROR');
         playDopamineChime();
         await refreshUI();
@@ -3287,7 +3353,7 @@ if ($('status-bar')) {
           const reg = await getReg();
           const sub = reg ? await reg.pushManager.getSubscription() : null;
           if (sub) {
-            await syncSubscription(sub, nbSaved());
+            await syncSubscription(sub);
             playDopamineChime();
           }
         } catch {}
@@ -3309,15 +3375,12 @@ if ($('status-bar')) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               subscription: sub.toJSON(),
-              section: isAllSections() ? 'كافة أقسام جيرود' : (nbSaved() || 'قسمك')
+              section: isAllSections() ? 'كافة أحياء جيرود' : (getSavedHood() || 'حيّك')
             })
           });
           const info = await res.json().catch(() => ({}));
-          if (info.ok) {
-            statusEl.textContent = 'تم إرسال الإشعار التجريبي بنجاح.';
-          } else {
-            statusEl.textContent = `تعذر الإرسال: ${info.error || info.status || res.status}`;
-          }
+          if (info.ok) statusEl.textContent = 'تم إرسال الإشعار التجريبي بنجاح.';
+          else statusEl.textContent = `تعذر الإرسال: ${info.error || info.status || res.status}`;
         } catch {
           statusEl.textContent = 'تعذر إرسال الإشعار التجريبي.';
         } finally {
@@ -3327,29 +3390,7 @@ if ($('status-bar')) {
       });
     }
 
-    document.addEventListener('jyr:nb-chosen', async () => {
-      try {
-        const reg = await getReg();
-        const sub = reg ? await reg.pushManager.getSubscription() : null;
-        const sec = nbSaved();
-        if (sub && sec) {
-          await syncSubscription(sub, sec);
-          await refreshUI();
-        }
-      } catch {}
-    });
-
-    window.addEventListener('storage', async (e) => {
-      if (e.key === 'jeroud-neighborhood') {
-        const reg = await getReg();
-        const sub = reg ? await reg.pushManager.getSubscription() : null;
-        if (sub && e.newValue) {
-          await syncSubscription(sub, e.newValue);
-          await refreshUI();
-        }
-      }
-    });
-
+    document.addEventListener('jyr:data-ready', populateHoods);
     refreshUI();
   })();
-  })();
+ })();
