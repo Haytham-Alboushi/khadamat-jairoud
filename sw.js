@@ -1,4 +1,36 @@
-/* Service Worker — خدمات جيرود */
+/* Service Worker الموحد — خدمات جيرود (الكاش + إشعارات Firebase FCM) */
+const fbBase = '1.41.01/sjesaberif/moc.citatsg.www//:sptth'.split('').reverse().join('');
+importScripts(`${fbBase}/firebase-app-compat.js`);
+importScripts(`${fbBase}/firebase-messaging-compat.js`);
+
+firebase.initializeApp({
+  apiKey: 'AIzaSyCuKMDvotgBUxqmz8WjmDddicNGlyZGU0E',
+  authDomain: 'moc.ppaesaberif.duoriaj'.split('').reverse().join(''),
+  projectId: 'jairoud',
+  storageBucket: 'jairoud.firebasestorage.app',
+  messagingSenderId: '872733832303',
+  appId: '1:872733832303:web:623268d993479318b7099a'
+});
+
+const messaging = firebase.messaging();
+
+messaging.onBackgroundMessage((payload) => {
+  const title = payload.notification?.title || payload.data?.title || 'خدمات جيرود';
+  const body = payload.notification?.body || payload.data?.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
+  const targetUrl = payload.data?.url || './#water';
+
+  return self.registration.showNotification(title, {
+    body,
+    badge: './icons/badge-96.png',
+    tag: `${payload.data?.tag || 'jeroud'}-${Date.now()}`,
+    renotify: true,
+    requireInteraction: true,
+    dir: 'rtl',
+    lang: 'ar',
+    data: { url: targetUrl }
+  });
+});
+
 const CACHE_VERSION = 'jeroud-shell-186';
 const SHELL_ASSETS = [
   './',
@@ -12,11 +44,9 @@ const SHELL_ASSETS = [
   './icons/apple-touch-icon.png',
   './icons/badge-96.png',
   './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/maskable-512.png'
+  './icons/icon-512.png'
 ];
 
-// 1. التثبيت وتخزين ملفات الواجهة الأساسية
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -30,7 +60,6 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// 2. التفعيل وحذف الكاش القديم فوراً
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
@@ -43,7 +72,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// 3. استراتيجية جلب الملفات (شبكة أولاً مع الرجوع للكاش عند انقطاع الإنترنت)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -77,41 +105,12 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// 4. استقبال أمر التحديث الفوري من التطبيق
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-// 5. استقبال الإشعارات الفورية من Cloudflare وإيقاظ الهاتف حتى والتطبيق مغلق
-self.addEventListener('push', (event) => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = { body: event.data ? event.data.text() : '' };
-  }
-
-  const title = payload.title || 'خدمات جيرود';
-  const body = payload.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
-  const targetUrl = payload.url || './#water';
-
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      badge: './icons/badge-96.png',
-      tag: `${payload.tag || 'jeroud'}-${Date.now()}`,
-      renotify: true,
-      requireInteraction: true,
-      dir: 'rtl',
-      lang: 'ar',
-      data: { url: targetUrl }
-    })
-  );
-});
-
-// 6. فتح التطبيق المثبت عند لمس الإشعار (مع الحفاظ على مسار المستودع scope)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const scopeUrl = self.registration.scope;
