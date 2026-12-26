@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'jeroud-shell-178';
+const CACHE_VERSION = 'jeroud-shell-179';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -106,7 +106,6 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-// 5. استقبال الإشعارات الفورية من Cloudflare وإيقاظ الهاتف حتى والتطبيق مغلق
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -119,18 +118,19 @@ self.addEventListener('push', (event) => {
   const body = payload.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
   const targetUrl = payload.url || './#water';
 
-  const notifPromise = self.registration.showNotification(title, {
-    body,
-    badge: './icons/badge-96.png',
-    tag: `${payload.tag || 'jeroud'}-${Date.now()}`,
-    renotify: true,
-    requireInteraction: true,
-    silent: false,
-    dir: 'rtl',
-    lang: 'ar',
-    data: { url: targetUrl }
-  });
-
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      badge: './icons/badge-96.png',
+      tag: `${payload.tag || 'jeroud'}-${Date.now()}`,
+      renotify: true,
+      requireInteraction: true,
+      dir: 'rtl',
+      lang: 'ar',
+      data: { url: targetUrl }
+    })
+  );
+});
   const clientPromise = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
     for (const client of clientsList) {
       client.postMessage({
