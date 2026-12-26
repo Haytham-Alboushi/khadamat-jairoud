@@ -3163,7 +3163,8 @@ body.assistant-mode .assistant-composer {
   z-index: 99999;
   display: grid;
   place-items: center;
-  background: var(--bg);
+  background: #0b0f0d;
+  color: #ffffff;
   transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s;
 }
 
@@ -3183,23 +3184,21 @@ body.assistant-mode .assistant-composer {
 }
 
 .splash-inner img {
-  width: 84px;
-  height: 84px;
   border-radius: 22px;
-  box-shadow: 0 14px 34px rgba(14, 107, 71, 0.18);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
 .splash-inner strong {
   font-size: 21px;
   font-weight: 800;
-  color: var(--text);
+  color: #ffffff;
   margin-top: 4px;
 }
 
 .splash-inner span {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--muted);
+  color: #9ca3af;
 }
 @keyframes splashPopIn {
   0% {
