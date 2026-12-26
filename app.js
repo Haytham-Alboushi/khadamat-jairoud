@@ -422,8 +422,27 @@
     const rest = list.length - maxVisible;
     return `${shown}، +${rest} أحياء`;
   }
+  const HOOD_STORAGE_KEY = 'jeroud-push-hood';
+
+  function savedHood() {
+    let h = '';
+    try { h = text(localStorage.getItem(HOOD_STORAGE_KEY)); } catch {}
+    if (h) return h;
+    let legacy = '';
+    try { legacy = text(localStorage.getItem('jeroud-neighborhood')); } catch {}
+    if (legacy && !SECTIONS_ORDER.includes(legacy) && getSectionForNeighborhood(legacy)) {
+      try { localStorage.setItem(HOOD_STORAGE_KEY, legacy); } catch {}
+      return legacy;
+    }
+    return '';
+  }
 
   function nbSaved() {
+    const h = savedHood();
+    if (h) {
+      const mapped = getSectionForNeighborhood(h);
+      if (mapped) return mapped;
+    }
     let saved = '';
     try { saved = text(localStorage.getItem('jeroud-neighborhood')); } catch {}
     if (!saved) return '';
@@ -439,6 +458,7 @@
   function currentNeighborhood() {
     return nbSaved() || SECTIONS_ORDER[0] || '';
   }
+
   function openPicker(first) {
     if ($('nb-sheet')) return;
     const normAr = (s) =>
@@ -455,11 +475,12 @@
     const card = create('div', 'nb-card');
     const input = create('input', 'field');
     input.type = 'search';
-    input.placeholder = 'ابحث باسم حيك أو رقم القسم...';
-    input.setAttribute('aria-label', 'ابحث باسم حيك أو رقم القسم');
+    input.placeholder = 'ابحث باسم حيّك أو رقم القسم...';
+    input.setAttribute('aria-label', 'ابحث باسم حيّك أو رقم القسم');
     input.autocomplete = 'off';
     const list = create('div', 'nb-list');
     document.body.classList.add('nb-modal-open');
+
     const syncSheetViewport = () => {
       const vv = window.visualViewport;
       if (vv) {
@@ -479,76 +500,102 @@
       wrap.remove();
     };
 
+    const currentH = savedHood();
     const currentSec = nbSaved();
 
     const paint = () => {
       const q = normAr(input.value);
-      const hits = SECTIONS_ORDER
-        .map((sec) => {
-          const nbs = state.sectionNeighborhoods[sec] || [];
-          const matchedNbs = q ? nbs.filter((nb) => normAr(nb).includes(q)) : [];
-          const secMatches = !q || normAr(sec).includes(q);
-          return { sec, nbs, matchedNbs, visible: secMatches || matchedNbs.length > 0 };
-        })
-        .filter((item) => item.visible);
-
       list.replaceChildren();
-      if (!hits.length) {
-        list.append(create('p', 'muted', 'لا يوجد قسم أو حي مطابق لبحثك.'));
-        return;
-      }
+      let totalShown = 0;
 
-      hits.forEach(({ sec, nbs, matchedNbs }) => {
-        const item = create('div', `nb-item${currentSec === sec ? ' is-selected' : ''}`);
-        const row = create('div', 'nb-item-row');
-        const selectBtn = create('button', 'nb-item-select');
-        selectBtn.type = 'button';
-        const title = create('span', 'nb-item-title', sec);
-        const subText = matchedNbs.length && !normAr(sec).includes(q)
-          ? `يتضمن: ${matchedNbs.join('، ')}`
-          : formatSectionSummary(sec, 3);
-        const sub = create('span', 'nb-item-sub', subText);
-        selectBtn.append(title, sub);
-        selectBtn.addEventListener('click', () => {
-          const firstTime = !nbSaved();
-          try { localStorage.setItem('jeroud-neighborhood', sec); } catch {}
-          closeSheet();
-          renderAll();
-          if (firstTime) document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
-        });
-        row.append(selectBtn);
+      SECTIONS_ORDER.forEach((sec) => {
+        const nbs = state.sectionNeighborhoods[sec] || [];
+        const secMatches = !q || normAr(sec).includes(q);
+        const filteredNbs = secMatches ? nbs : nbs.filter((nb) => normAr(nb).includes(q));
 
-        if (nbs.length) {
-          const toggleBtn = create('button', 'nb-toggle-btn', 'عرض الأحياء');
-          toggleBtn.type = 'button';
-          toggleBtn.setAttribute('aria-expanded', 'false');
-          const drawer = create('div', 'nb-item-drawer', nbs.join('، '));
-          drawer.hidden = true;
-                 toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const open = drawer.hidden;
-            drawer.hidden = !open;
-            sub.hidden = open;
-            toggleBtn.setAttribute('aria-expanded', String(open));
-            toggleBtn.textContent = open ? 'إخفاء الأحياء' : 'عرض الأحياء';
+        if (!filteredNbs.length && !secMatches) return;
+
+        const group = create('div', 'nb-sec-group');
+        const header = create('div', 'nb-sec-header');
+        header.append(
+          create('span', '', sec),
+          create('span', 'nb-sec-count', filteredNbs.length ? `${filteredNbs.length} أحياء` : '')
+        );
+        group.append(header);
+
+        if (filteredNbs.length) {
+          filteredNbs.forEach((hood) => {
+            totalShown++;
+            const isSel = currentH === hood;
+            const item = create('div', `nb-item${isSel ? ' is-selected' : ''}`);
+            const row = create('div', 'nb-item-row');
+            const selectBtn = create('button', 'nb-item-select');
+            selectBtn.type = 'button';
+
+            const titleRow = create('div', '');
+            titleRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%';
+            titleRow.append(
+              create('span', 'nb-item-title', hood),
+              create('span', 'nb-hood-badge', sec)
+            );
+            selectBtn.append(titleRow);
+
+            selectBtn.addEventListener('click', () => {
+              const firstTime = !savedHood() && !nbSaved();
+              try {
+                localStorage.setItem(HOOD_STORAGE_KEY, hood);
+                localStorage.setItem('jeroud-neighborhood', sec);
+              } catch {}
+              closeSheet();
+              renderAll();
+              document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
+            });
+
+            row.append(selectBtn);
+            item.append(row);
+            group.append(item);
           });
-          row.append(toggleBtn);
-          item.append(row, drawer);
         } else {
+          totalShown++;
+          const isSel = !currentH && currentSec === sec;
+          const item = create('div', `nb-item${isSel ? ' is-selected' : ''}`);
+          const row = create('div', 'nb-item-row');
+          const selectBtn = create('button', 'nb-item-select');
+          selectBtn.type = 'button';
+          selectBtn.append(
+            create('span', 'nb-item-title', sec),
+            create('span', 'nb-item-sub', 'اختر هذا القسم بالكامل')
+          );
+          selectBtn.addEventListener('click', () => {
+            try {
+              localStorage.removeItem(HOOD_STORAGE_KEY);
+              localStorage.setItem('jeroud-neighborhood', sec);
+            } catch {}
+            closeSheet();
+            renderAll();
+            document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
+          });
+          row.append(selectBtn);
           item.append(row);
+          group.append(item);
         }
 
-        list.append(item);
+        list.append(group);
       });
+
+      if (!totalShown) {
+        list.append(create('p', 'muted', 'لا يوجد حي أو قسم مطابق لبحثك.'));
+      }
     };
 
-       input.addEventListener('input', paint);
+    input.addEventListener('input', paint);
     document.addEventListener('jyr:data-updated', () => {
       if (document.body.contains(list)) paint();
     });
     paint();
+
     const head = create('div', 'nb-card-head');
-    head.append(create('h2', '', first ? 'اختر قسمك' : 'تغيير القسم'));
+    head.append(create('h2', '', first ? 'اختر حيّك' : 'تغيير الحي'));
     if (first) {
       const skipBtn = create('button', 'nb-skip-btn', 'تخطي');
       skipBtn.type = 'button';
@@ -575,7 +622,6 @@
     syncSheetViewport();
     input.focus();
   }
-
  
   function create(tag, cls, content) {
     const el = document.createElement(tag);
