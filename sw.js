@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'jeroud-shell-177';
+const CACHE_VERSION = 'jeroud-shell-178';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -106,7 +106,7 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-// 5. استقبال الإشعارات الفورية في الخلفية وإيقاظ الإشعار العائم داخل التطبيق
+// 5. استقبال الإشعارات الفورية من Cloudflare وإيقاظ الهاتف حتى والتطبيق مغلق
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -118,34 +118,33 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'خدمات جيرود';
   const body = payload.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
   const targetUrl = payload.url || './#water';
-  const options = {
+
+  const notifPromise = self.registration.showNotification(title, {
     body,
-    icon: './icons/badge-96.png',
     badge: './icons/badge-96.png',
-    tag: payload.tag || 'jeroud-alert',
+    tag: `${payload.tag || 'jeroud'}-${Date.now()}`,
     renotify: true,
+    requireInteraction: true,
     silent: false,
     dir: 'rtl',
     lang: 'ar',
     data: { url: targetUrl }
-  };
+  });
 
-  event.waitUntil(
-    Promise.all([
-      self.registration.showNotification(title, options),
-      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
-        for (const client of clientsList) {
-          client.postMessage({
-            type: 'JEROUD_PUSH_RECEIVED',
-            title,
-            body,
-            url: targetUrl
-          });
-        }
-      })
-    ])
-  );
+  const clientPromise = self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+    for (const client of clientsList) {
+      client.postMessage({
+        type: 'JEROUD_PUSH_RECEIVED',
+        title,
+        body,
+        url: targetUrl
+      });
+    }
+  }).catch(() => {});
+
+  event.waitUntil(Promise.all([notifPromise, clientPromise]));
 });
+
 // 6. فتح التطبيق المثبت عند لمس الإشعار (مع الحفاظ على مسار المستودع scope)
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
