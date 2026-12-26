@@ -916,6 +916,7 @@
 
     if (myActive) {
       const head = create('h4', '');
+      myCard.classList.add('is-live');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
       head.append(dot, document.createTextNode(myActive.nb));
