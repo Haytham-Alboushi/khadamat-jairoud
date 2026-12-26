@@ -3352,3 +3352,4 @@ if ($('status-bar')) {
 
     refreshUI();
   })();
+  })();
