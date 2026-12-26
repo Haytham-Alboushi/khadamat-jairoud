@@ -3380,3 +3380,15 @@ body.assistant-mode .ai-fab-callout {
     transition: opacity 0.15s ease;
   }
 }
+#push-subview .item-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+#push-subview .item-actions button {
+  flex: 1 1 0;
+  min-height: 48px;
+}
+#push-subview .item-actions button[hidden] {
+  display: none !important;
+}
