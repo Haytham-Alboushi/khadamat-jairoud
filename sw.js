@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'jeroud-shell-172';
+const CACHE_VERSION = 'jeroud-shell-173';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -121,7 +121,6 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body,
-    icon: './icons/icon-192.png',
     badge: './icons/badge-96.png',
     tag: payload.tag || 'jeroud-alert',
     renotify: true,
