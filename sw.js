@@ -127,7 +127,6 @@ self.addEventListener('push', (event) => {
     tag: payload.tag || 'jeroud-alert',
     renotify: true,
     silent: false,
-    vibrate: new Array(120, 60, 120),
     dir: 'rtl',
     lang: 'ar',
     data: { url: targetUrl }
