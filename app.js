@@ -755,8 +755,37 @@
     wrap.append(head, track);
     return { wrap, pct };
   }
-  
-      function renderHomeWater(container, sectionName) {
+    function buildWaterTimeBlock(card, slot, extraEndNote = '') {
+    const [, startRaw = ''] = normalizeDigits(text(slot.r?.next_time)).split(/\s+/);
+    const endRaw = normalizeDigits(text(slot.r?.end_time));
+    const dateLabel = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
+      timeZone: CFG.TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long'
+    }).format(new Date(slot.startEpoch));
+
+    const dateEl = iconLabel('p', 'pharmacy-date', 'calendar', dateLabel);
+    dateEl.firstChild.style.marginInlineEnd = '0.35em';
+    card.append(dateEl);
+
+    const start = humanClock(startRaw, false);
+    const end = humanClock(endRaw, true);
+    const startParts = startRaw.split(':').map(Number);
+    const endParts = endRaw.split(':').map(Number);
+    const crossesMidnight =
+      startParts.length === 2 &&
+      endParts.length === 2 &&
+      !(endParts[0] === 0 && endParts[1] === 0) &&
+      endParts[0] * 60 + endParts[1] <= startParts[0] * 60 + startParts[1];
+    const nextDay = crossesMidnight && endParts[0] > 5 ? ' (اليوم التالي)' : '';
+
+    const timeBox = create('div', 'pharmacy-time-range');
+    timeBox.append(create('span', '', `يبدأ: ${start}`));
+    if (endRaw) {
+      timeBox.append(document.createTextNode(' '), create('span', '', `ينتهي: ${end}${nextDay}${extraEndNote}`));
+    }
+    card.append(timeBox);
+  }
+
+  function renderHomeWater(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const targetSec = text(sectionName);
@@ -767,42 +796,9 @@
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
     const card = create('article', 'item-card pharmacy-card');
 
-    const line = (cls, iconName, label) => {
-      const el = iconLabel('p', cls, iconName, label);
-      el.firstChild.style.marginInlineEnd = '0.35em';
-      return el;
-    };
-
-    const buildTimeBlock = (slot, extraEndNote = '') => {
-      const [datePart = '', startRaw = ''] = normalizeDigits(text(slot.r?.next_time)).split(/\s+/);
-      const endRaw = normalizeDigits(text(slot.r?.end_time));
-      const dateLabel = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
-        timeZone: CFG.TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long'
-      }).format(new Date(slot.startEpoch));
-      card.append(line('pharmacy-date', 'calendar', dateLabel));
-
-      const start = humanClock(startRaw, false);
-      const end = humanClock(endRaw, true);
-      const startParts = startRaw.split(':').map(Number);
-      const endParts = endRaw.split(':').map(Number);
-      const crossesMidnight =
-        startParts.length === 2 &&
-        endParts.length === 2 &&
-        !(endParts[0] === 0 && endParts[1] === 0) &&
-        endParts[0] * 60 + endParts[1] <= startParts[0] * 60 + startParts[1];
-      const nextDay = crossesMidnight && endParts[0] > 5 ? ' (اليوم التالي)' : '';
-
-      const timeBox = create('div', 'pharmacy-time-range');
-      timeBox.append(create('span', '', `تبدأ: ${start}`));
-      if (endRaw) {
-        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${end}${nextDay}${extraEndNote}`));
-      }
-      card.append(timeBox);
-    };
-
     if (myActive) {
-      const head = create('h4', '');
       card.classList.add('is-live');
+      const head = create('h4', '');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
       head.append(dot, document.createTextNode(myActive.nb));
@@ -815,9 +811,9 @@
 
       card.append(
         head,
-        create('span', 'live-badge pharmacy-status', isEndingSoon ? `تنتهي قريباً · ${targetSec}` : `دور المياه الآن · ${targetSec}`)
+        create('span', 'live-badge pharmacy-status', isEndingSoon ? `ينتهي قريباً · ${targetSec}` : `دور المياه في ${targetSec}`)
       );
-      buildTimeBlock(myActive, remLabel);
+      buildWaterTimeBlock(card, myActive, remLabel);
 
       const prog = buildSectionProgress(targetSec, myActive);
       if (prog) card.append(prog.wrap);
@@ -826,25 +822,25 @@
         create('h4', '', myUpcoming.nb),
         create('span', 'next-badge pharmacy-status', `موعد قسمك القادم · ${targetSec}`)
       );
-      buildTimeBlock(myUpcoming);
+      buildWaterTimeBlock(card, myUpcoming);
     } else {
       const cityNow = active[0];
       const cityNext = upcoming[0];
       if (cityNow) {
-        const head = create('h4', '');
         card.classList.add('is-live');
+        const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
         head.append(dot, document.createTextNode(cityNow.nb));
 
         const secName = cityNow.sections[0] || '';
-        const badgeText = secName ? `دور المياه الآن · ${secName}` : 'دور المياه الآن';
+        const badgeText = secName ? `دور المياه في ${secName}` : 'دور المياه الآن';
 
         card.append(
           head,
           create('span', 'live-badge pharmacy-status', badgeText)
         );
-        buildTimeBlock(cityNow);
+        buildWaterTimeBlock(card, cityNow);
 
         const prog = buildSectionProgress(secName, cityNow);
         if (prog) card.append(prog.wrap);
@@ -855,57 +851,23 @@
           create('h4', '', cityNext.nb),
           create('span', 'next-badge pharmacy-status', badgeText)
         );
-        buildTimeBlock(cityNext);
+        buildWaterTimeBlock(card, cityNext);
       } else {
         card.append(
           create('h4', '', targetSec),
-          create('p', 'muted', 'لا يوجد دور مياه مجدول في جيرود حالياً')
+          create('p', 'muted', 'لا يوجد دور مياه مجدول حالياً')
         );
       }
     }
 
     container.append(card);
   }
-
   function renderWaterDetail(container, sectionName) {
     if (!container) return;
     if (!Object.keys(state.data).length && !state.lastError) return;
     const targetSec = text(sectionName);
     const { active, upcoming } = getWaterSlots();
     container.replaceChildren();
-
-    const line = (cls, iconName, label) => {
-      const el = iconLabel('p', cls, iconName, label);
-      el.firstChild.style.marginInlineEnd = '0.35em';
-      return el;
-    };
-
-    const appendUnifiedTimeBlock = (card, slot, extraEndNote = '') => {
-      const [, startRaw = ''] = normalizeDigits(text(slot.r?.next_time)).split(/\s+/);
-      const endRaw = normalizeDigits(text(slot.r?.end_time));
-      const dateLabel = new Intl.DateTimeFormat('ar-SY-u-nu-latn', {
-        timeZone: CFG.TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long'
-      }).format(new Date(slot.startEpoch));
-      card.append(line('pharmacy-date', 'calendar', dateLabel));
-
-      const start = humanClock(startRaw, false);
-      const end = humanClock(endRaw, true);
-      const startParts = startRaw.split(':').map(Number);
-      const endParts = endRaw.split(':').map(Number);
-      const crossesMidnight =
-        startParts.length === 2 &&
-        endParts.length === 2 &&
-        !(endParts[0] === 0 && endParts[1] === 0) &&
-        endParts[0] * 60 + endParts[1] <= startParts[0] * 60 + startParts[1];
-      const nextDay = crossesMidnight && endParts[0] > 5 ? ' (اليوم التالي)' : '';
-
-      const timeBox = create('div', 'pharmacy-time-range');
-      timeBox.append(create('span', '', `تبدأ: ${start}`));
-      if (endRaw) {
-        timeBox.append(document.createTextNode(' '), create('span', '', `تنتهي: ${end}${nextDay}${extraEndNote}`));
-      }
-      card.append(timeBox);
-    };
 
     const mySec = create('div', 'water-detail-section');
     mySec.append(iconLabel('h4', 'water-sec-title', 'location', `قسمك (${targetSec})`));
@@ -915,8 +877,8 @@
     const myNbs = state.sectionNeighborhoods[targetSec] || [];
 
     if (myActive) {
-      const head = create('h4', '');
       myCard.classList.add('is-live');
+      const head = create('h4', '');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
       head.append(dot, document.createTextNode(myActive.nb));
@@ -929,10 +891,10 @@
 
       myCard.append(
         head,
-        create('span', 'live-badge pharmacy-status', isEndingSoon ? `تنتهي قريباً · ${targetSec}` : `دور المياه في ${targetSec}`)
+        create('span', 'live-badge pharmacy-status', isEndingSoon ? `ينتهي قريباً · ${targetSec}` : `دور المياه في ${targetSec}`)
       );
       if (myNbs.length) myCard.append(create('p', 'muted', myNbs.join('، ')));
-      appendUnifiedTimeBlock(myCard, myActive, remLabel);
+      buildWaterTimeBlock(myCard, myActive, remLabel);
 
       const prog = buildSectionProgress(targetSec, myActive);
       if (prog) myCard.append(prog.wrap);
@@ -942,7 +904,7 @@
         create('span', 'next-badge pharmacy-status', `موعد قسمك القادم · ${targetSec}`)
       );
       if (myNbs.length) myCard.append(create('p', 'muted', myNbs.join('، ')));
-      appendUnifiedTimeBlock(myCard, myUpcoming);
+      buildWaterTimeBlock(myCard, myUpcoming);
     } else {
       myCard.append(create('h4', '', targetSec));
       if (myNbs.length) myCard.append(create('p', 'muted', myNbs.join('، ')));
@@ -952,13 +914,13 @@
     mySec.append(myCard);
     container.append(mySec);
 
-       const otherActive = active.filter((s) => !slotMatchesSection(s, targetSec));
+    const otherActive = active.filter((s) => !slotMatchesSection(s, targetSec));
     if (otherActive.length) {
       const liveSec = create('div', 'water-detail-section');
       liveSec.append(iconLabel('h4', 'water-sec-title', 'live', 'دور المياه الحالي في جيرود'));
       const liveList = create('div', 'list');
       otherActive.forEach((s) => {
-const card = create('article', 'item-card pharmacy-card is-live');
+        const card = create('article', 'item-card pharmacy-card is-live');
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
@@ -971,7 +933,7 @@ const card = create('article', 'item-card pharmacy-card is-live');
           head,
           create('span', 'live-badge pharmacy-status', badgeText)
         );
-        appendUnifiedTimeBlock(card, s);
+        buildWaterTimeBlock(card, s);
 
         const prog = buildSectionProgress(secName, s);
         if (prog) card.append(prog.wrap);
@@ -994,7 +956,7 @@ const card = create('article', 'item-card pharmacy-card is-live');
           create('h4', '', s.nb),
           create('span', 'next-badge pharmacy-status', badgeText)
         );
-        appendUnifiedTimeBlock(card, s);
+        buildWaterTimeBlock(card, s);
         upcList.append(card);
       });
       upcSec.append(upcList);
@@ -1057,7 +1019,6 @@ const card = create('article', 'item-card pharmacy-card is-live');
     otherSec.append(searchInput, otherList);
     container.append(otherSec);
   }
-
 
   /* 6. قسم الصيدليات المناوبة (Pharmacies Rendering & Sharing) */
   function getPharmacyTimes(r) {
