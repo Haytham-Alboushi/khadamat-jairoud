@@ -1,5 +1,5 @@
 /* Service Worker — خدمات جيرود */
-const CACHE_VERSION = 'jeroud-shell-180';
+const CACHE_VERSION = 'jeroud-shell-181';
 const SHELL_ASSETS = [
   './',
   './index.html',
