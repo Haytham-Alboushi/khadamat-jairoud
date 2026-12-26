@@ -3055,4 +3055,189 @@ if ($('status-bar')) {
       }
     });
   })();
+    /* 13. نظام الإشعارات الفورية (Web Push Notifications) */
+  (function initWebPush() {
+    const toggleBtn = $('push-toggle-btn');
+    const testBtn = $('push-test-btn');
+    const statusEl = $('push-status-text');
+    if (!toggleBtn || !statusEl) return;
+
+    const workerBase = () => String(CFG?.WORKER_URL || '').replace(/\/+$/, '');
+
+    const urlBase64ToUint8Array = (base64String) => {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    };
+
+    const getReg = async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+      return (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.ready);
+    };
+
+    const syncSubscription = async (sub, section) => {
+      const base = workerBase();
+      if (!base || !sub) return false;
+      const res = await fetch(`${base}/push/subscribe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription: sub.toJSON(), section })
+      });
+      return res.ok;
+    };
+
+    const refreshUI = async () => {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (!('Notification' in window) || !('PushManager' in window)) {
+        if (isIOS && !isStandalone) {
+          statusEl.textContent = 'لتفعيل الإشعارات على أجهزة آيفون، أضف التطبيق إلى الشاشة الرئيسية أولاً.';
+        } else {
+          statusEl.textContent = 'متصفحك الحالي لا يدعم إشعارات الخلفية.';
+        }
+        toggleBtn.disabled = true;
+        if (testBtn) testBtn.hidden = true;
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        statusEl.textContent = 'تم حظر الإشعارات من إعدادات المتصفح. يرجى السماح بها من إعدادات الموقع.';
+        toggleBtn.textContent = 'الإشعارات محظورة';
+        toggleBtn.disabled = true;
+        if (testBtn) testBtn.hidden = true;
+        return;
+      }
+
+      const reg = await getReg();
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      const sec = nbSaved();
+
+      if (sub) {
+        statusEl.textContent = sec
+          ? `الإشعارات مفعّلة حالياً لـ (${sec}) وستصلك التنبيهات حتى والتطبيق مغلق.`
+          : 'الإشعارات مفعّلة، اختر قسمك من الرئيسية لتصلك مواعيده تلقائياً.';
+        toggleBtn.textContent = 'إيقاف الإشعارات';
+        toggleBtn.className = 'secondary-button';
+        toggleBtn.disabled = false;
+        if (testBtn) testBtn.hidden = false;
+      } else {
+        statusEl.textContent = 'استلم تنبيهاً فورياً عند بدء دور المياه في قسمك حتى والتطبيق مغلق.';
+        toggleBtn.textContent = 'تفعيل الإشعارات';
+        toggleBtn.className = 'primary-button';
+        toggleBtn.disabled = false;
+        if (testBtn) testBtn.hidden = true;
+      }
+    };
+
+    toggleBtn.addEventListener('click', async () => {
+      const sec = nbSaved();
+      if (!sec) {
+        statusEl.textContent = 'يرجى اختيار قسمك من الشاشة الرئيسية أولاً قبل تفعيل الإشعارات.';
+        return;
+      }
+
+      toggleBtn.disabled = true;
+      try {
+        const reg = await getReg();
+        if (!reg) throw new Error('SW_UNAVAILABLE');
+        const existingSub = await reg.pushManager.getSubscription();
+
+        if (existingSub) {
+          const endpoint = existingSub.endpoint;
+          await existingSub.unsubscribe();
+          const base = workerBase();
+          if (base) {
+            await fetch(`${base}/push/unsubscribe`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ endpoint })
+            }).catch(() => {});
+          }
+          await refreshUI();
+          return;
+        }
+
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          await refreshUI();
+          return;
+        }
+
+        statusEl.textContent = 'جارٍ تفعيل الإشعارات...';
+        const base = workerBase();
+        const keyRes = await fetch(`${base}/push/key`);
+        const keyData = await keyRes.json();
+        if (!keyData?.ok || !keyData?.publicKey) throw new Error('KEY_ERROR');
+
+        const newSub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+        });
+
+        const saved = await syncSubscription(newSub, sec);
+        if (!saved) throw new Error('SAVE_ERROR');
+        await refreshUI();
+      } catch {
+        statusEl.textContent = 'تعذر تفعيل الإشعارات حالياً، تأكد من الاتصال بالإنترنت وحاول مجدداً.';
+        toggleBtn.disabled = false;
+      }
+    });
+
+    if (testBtn) {
+      testBtn.addEventListener('click', async () => {
+        testBtn.disabled = true;
+        statusEl.textContent = 'جارٍ إرسال إشعار تجريبي...';
+        try {
+          const reg = await getReg();
+          const sub = reg ? await reg.pushManager.getSubscription() : null;
+          const base = workerBase();
+          if (!sub || !base) throw new Error('NO_SUB');
+          const res = await fetch(`${base}/push/test`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subscription: sub.toJSON(), section: nbSaved() || 'قسمك' })
+          });
+          if (res.ok) {
+            statusEl.textContent = 'تم إرسال الإشعار التجريبي، سيظهر على جهازك خلال ثوانٍ.';
+          } else {
+            statusEl.textContent = 'تعذر إرسال الإشعار التجريبي حالياً.';
+          }
+        } catch {
+          statusEl.textContent = 'تعذر إرسال الإشعار التجريبي.';
+        } finally {
+          testBtn.disabled = false;
+          setTimeout(refreshUI, 3500);
+        }
+      });
+    }
+
+    document.addEventListener('jyr:nb-chosen', async () => {
+      try {
+        const reg = await getReg();
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        const sec = nbSaved();
+        if (sub && sec) {
+          await syncSubscription(sub, sec);
+          await refreshUI();
+        }
+      } catch {}
+    });
+
+    window.addEventListener('storage', async (e) => {
+      if (e.key === 'jeroud-neighborhood') {
+        const reg = await getReg();
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        if (sub && e.newValue) {
+          await syncSubscription(sub, e.newValue);
+          await refreshUI();
+        }
+      }
+    });
+
+    refreshUI();
+  })();
   })();
