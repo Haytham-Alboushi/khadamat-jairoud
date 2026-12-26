@@ -1744,14 +1744,13 @@ button, a {
   flex: 1 1 0;
   min-height: 48px;
 }
-#water-view .water-detail-section {
-  padding: 0;
-  margin-bottom: 18px;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
+.water-detail-section {
+  padding: 0 !important;
+  margin-bottom: 18px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
-
 .dialog-content h2 {
   line-height: 1.45;
   margin: 0 0 10px;
