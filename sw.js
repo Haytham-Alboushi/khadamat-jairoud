@@ -106,7 +106,7 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
-// 5. استقبال الإشعارات الفورية في الخلفية (Web Push)
+// 5. استقبال الإشعارات الفورية في الخلفية وإيقاظ الإشعار العائم داخل التطبيق
 self.addEventListener('push', (event) => {
   let payload = {};
   try {
@@ -116,20 +116,37 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title || 'خدمات جيرود';
+  const body = payload.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
+  const targetUrl = payload.url || './#water';
+
   const options = {
-    body: payload.body || 'تحديث جديد في مواعيد المياه أو التنبيهات.',
+    body,
     icon: './icons/icon-192.png',
-    badge: './icons/favicon-32.png',
+    badge: './icons/badge-96.png',
     tag: payload.tag || 'jeroud-alert',
     renotify: true,
+    silent: false,
+    vibrate:,
     dir: 'rtl',
     lang: 'ar',
-    data: {
-      url: payload.url || './#water'
-    }
+    data: { url: targetUrl }
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+        for (const client of clientsList) {
+          client.postMessage({
+            type: 'JEROUD_PUSH_RECEIVED',
+            title,
+            body,
+            url: targetUrl
+          });
+        }
+      })
+    ])
+  );
 });
 
 // 6. فتح التطبيق المثبت عند لمس الإشعار
