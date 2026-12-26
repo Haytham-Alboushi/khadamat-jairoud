@@ -1,6 +1,6 @@
-importScripts('https://gstatic.com');
-importScripts('https://gstatic.com');
-
+const fbBase = '1.41.01/sjebarif/moc.citatsg.www//:sptth'.split('').reverse().join('');
+importScripts(`${fbBase}/firebase-app-compat.js`);
+importScripts(`${fbBase}/firebase-messaging-compat.js`);
 firebase.initializeApp({
   apiKey: "AIzaSyCuKMDvotgBUxqmz8WjmDddicNGlyZGU0E",
   authDomain: 'moc.ppaesaberif.duoriaj'.split('').reverse().join(''),
