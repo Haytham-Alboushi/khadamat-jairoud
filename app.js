@@ -800,8 +800,7 @@
       card.append(timeBox);
     };
 
-      if (myActive) {
-      card.classList.add('is-live');
+    if (myActive) {
       const head = create('h4', '');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
@@ -830,8 +829,7 @@
     } else {
       const cityNow = active[0];
       const cityNext = upcoming[0];
-        if (cityNow) {
-        card.classList.add('is-live');
+      if (cityNow) {
         const head = create('h4', '');
         const dot = create('span', 'live-dot');
         dot.setAttribute('aria-hidden', 'true');
@@ -914,8 +912,7 @@
     const myUpcoming = upcoming.find((s) => slotMatchesSection(s, targetSec));
     const myNbs = state.sectionNeighborhoods[targetSec] || [];
 
-      if (myActive) {
-      card.classList.add('is-live');
+    if (myActive) {
       const head = create('h4', '');
       const dot = create('span', 'live-dot');
       dot.setAttribute('aria-hidden', 'true');
