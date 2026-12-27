@@ -459,8 +459,9 @@
     return nbSaved() || SECTIONS_ORDER[0] || '';
   }
 
-  function openPicker(first) {
+   function openPicker(first) {
     if ($('nb-sheet')) return;
+
     const normAr = (s) =>
       norm(s)
         .replace(/[أإآ]/g, 'ا')
@@ -472,12 +473,37 @@
     wrap.id = 'nb-sheet';
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
+
     const card = create('div', 'nb-card');
+
+    const head = create('div', 'nb-card-head');
+    const titleEl = create('h2', '', 'اختر قسمك');
+    head.append(titleEl);
+
+    const backSecBtn = create('button', 'nb-skip-btn', 'رجوع للأقسام');
+    backSecBtn.type = 'button';
+    backSecBtn.hidden = true;
+    head.append(backSecBtn);
+
+    let skipBtn = null;
+    if (first) {
+      skipBtn = create('button', 'nb-skip-btn', 'تخطي');
+      skipBtn.type = 'button';
+      skipBtn.addEventListener('click', () => {
+        state.nbSkipped = true;
+        closeSheet();
+        document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
+      });
+      head.append(skipBtn);
+    }
+
     const input = create('input', 'field');
     input.type = 'search';
-    input.placeholder = 'ابحث باسم حيّك أو رقم القسم...';
-    input.setAttribute('aria-label', 'ابحث باسم حيّك أو رقم القسم');
+    input.placeholder = 'ابحث باسم حيّك...';
+    input.setAttribute('aria-label', 'ابحث باسم حيّك');
     input.autocomplete = 'off';
+    input.hidden = true;
+
     const list = create('div', 'nb-list');
     document.body.classList.add('nb-modal-open');
 
@@ -502,91 +528,103 @@
 
     const currentH = savedHood();
     const currentSec = nbSaved();
+    let selectedSec = '';
 
     const paint = () => {
-      const q = normAr(input.value);
       list.replaceChildren();
-      let totalShown = 0;
 
-      SECTIONS_ORDER.forEach((sec) => {
-        const nbs = state.sectionNeighborhoods[sec] || [];
-        const secMatches = !q || normAr(sec).includes(q);
-        const filteredNbs = secMatches ? nbs : nbs.filter((nb) => normAr(nb).includes(q));
+      if (!selectedSec) {
+        titleEl.textContent = first ? 'اختر قسمك' : 'تغيير القسم';
+        input.hidden = true;
+        input.value = '';
+        backSecBtn.hidden = true;
+        if (skipBtn) skipBtn.hidden = false;
 
-        if (!filteredNbs.length && !secMatches) return;
+        SECTIONS_ORDER.forEach((sec) => {
+          const nbs = state.sectionNeighborhoods[sec] || [];
+          const isSecSelected = currentSec === sec;
+          const item = create('div', `nb-item${isSecSelected ? ' is-selected' : ''}`);
+          const row = create('div', 'nb-item-row');
+          const selectBtn = create('button', 'nb-item-select');
+          selectBtn.type = 'button';
 
-        const group = create('div', 'nb-sec-group');
-        const header = create('div', 'nb-sec-header');
-        header.append(
-          create('span', '', sec),
-          create('span', 'nb-sec-count', filteredNbs.length ? `${filteredNbs.length} أحياء` : '')
-        );
-        group.append(header);
+          const titleRow = create('div', '');
+          titleRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%';
+          titleRow.append(
+            create('span', 'nb-item-title', sec),
+            create('span', 'nb-hood-badge', nbs.length ? `${nbs.length} أحياء` : 'اختر القسم')
+          );
+          selectBtn.append(titleRow);
 
-        if (filteredNbs.length) {
-          filteredNbs.forEach((hood) => {
-            totalShown++;
-            const isSel = currentH === hood;
-            const item = create('div', `nb-item${isSel ? ' is-selected' : ''}`);
-            const row = create('div', 'nb-item-row');
-            const selectBtn = create('button', 'nb-item-select');
-            selectBtn.type = 'button';
-
-            const titleRow = create('div', '');
-            titleRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%';
-            titleRow.append(
-              create('span', 'nb-item-title', hood),
-              create('span', 'nb-hood-badge', sec)
-            );
-            selectBtn.append(titleRow);
-
-            selectBtn.addEventListener('click', () => {
-              const firstTime = !savedHood() && !nbSaved();
+          selectBtn.addEventListener('click', () => {
+            if (!nbs.length) {
               try {
-                localStorage.setItem(HOOD_STORAGE_KEY, hood);
+                localStorage.removeItem(HOOD_STORAGE_KEY);
                 localStorage.setItem('jeroud-neighborhood', sec);
               } catch {}
               closeSheet();
               renderAll();
               document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
-            });
+              return;
+            }
+            selectedSec = sec;
+            paint();
+            input.focus();
+          });
 
-            row.append(selectBtn);
-            item.append(row);
-            group.append(item);
-          });
-        } else {
-          totalShown++;
-          const isSel = !currentH && currentSec === sec;
-          const item = create('div', `nb-item${isSel ? ' is-selected' : ''}`);
-          const row = create('div', 'nb-item-row');
-          const selectBtn = create('button', 'nb-item-select');
-          selectBtn.type = 'button';
-          selectBtn.append(
-            create('span', 'nb-item-title', sec),
-            create('span', 'nb-item-sub', 'اختر هذا القسم بالكامل')
-          );
-          selectBtn.addEventListener('click', () => {
-            try {
-              localStorage.removeItem(HOOD_STORAGE_KEY);
-              localStorage.setItem('jeroud-neighborhood', sec);
-            } catch {}
-            closeSheet();
-            renderAll();
-            document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
-          });
           row.append(selectBtn);
           item.append(row);
-          group.append(item);
-        }
-
-        list.append(group);
-      });
-
-      if (!totalShown) {
-        list.append(create('p', 'muted', 'لا يوجد حي أو قسم مطابق لبحثك.'));
+          list.append(item);
+        });
+        return;
       }
+
+      titleEl.textContent = `اختر حيّك · ${selectedSec}`;
+      input.hidden = false;
+      backSecBtn.hidden = false;
+      if (skipBtn) skipBtn.hidden = true;
+
+      const q = normAr(input.value);
+      const nbs = state.sectionNeighborhoods[selectedSec] || [];
+      const filteredNbs = !q ? nbs : nbs.filter((nb) => normAr(nb).includes(q));
+
+      if (!filteredNbs.length) {
+        list.append(create('p', 'muted', 'لا يوجد حي مطابق لبحثك في هذا القسم.'));
+        return;
+      }
+
+      filteredNbs.forEach((hood) => {
+        const isSel = currentH === hood;
+        const item = create('div', `nb-item${isSel ? ' is-selected' : ''}`);
+        const row = create('div', 'nb-item-row');
+        const selectBtn = create('button', 'nb-item-select');
+        selectBtn.type = 'button';
+
+        const titleRow = create('div', '');
+        titleRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%';
+        titleRow.append(create('span', 'nb-item-title', hood));
+        selectBtn.append(titleRow);
+
+        selectBtn.addEventListener('click', () => {
+          try {
+            localStorage.setItem(HOOD_STORAGE_KEY, hood);
+            localStorage.setItem('jeroud-neighborhood', selectedSec);
+          } catch {}
+          closeSheet();
+          renderAll();
+          document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
+        });
+
+        row.append(selectBtn);
+        item.append(row);
+        list.append(item);
+      });
     };
+
+    backSecBtn.addEventListener('click', () => {
+      selectedSec = '';
+      paint();
+    });
 
     input.addEventListener('input', paint);
     document.addEventListener('jyr:data-updated', () => {
@@ -594,18 +632,6 @@
     });
     paint();
 
-    const head = create('div', 'nb-card-head');
-    head.append(create('h2', '', first ? 'اختر حيّك' : 'تغيير الحي'));
-    if (first) {
-      const skipBtn = create('button', 'nb-skip-btn', 'تخطي');
-      skipBtn.type = 'button';
-      skipBtn.addEventListener('click', () => {
-        state.nbSkipped = true;
-        closeSheet();
-        document.dispatchEvent(new CustomEvent('jyr:nb-chosen'));
-      });
-      head.append(skipBtn);
-    }
     card.append(head, input, list);
 
     if (!first) {
@@ -620,9 +646,8 @@
     wrap.append(card);
     document.body.append(wrap);
     syncSheetViewport();
-    input.focus();
   }
- 
+
   function create(tag, cls, content) {
     const el = document.createElement(tag);
     if (cls) el.className = cls;
