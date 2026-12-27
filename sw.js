@@ -31,7 +31,7 @@ self.addEventListener('push', (event) => {
   })());
 });
 
-const CACHE_VERSION = 'jeroud-shell-191';
+const CACHE_VERSION = 'jeroud-shell-192';
 const SHELL_ASSETS = [
   './',
   './index.html',
