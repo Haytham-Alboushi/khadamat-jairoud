@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
      tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
       renotify: true,
       requireInteraction: true,
-        vibrate:,
+      vibrate: new Array(200, 100, 200),
       dir: 'rtl',
       lang: 'ar',
       data: { url }
@@ -31,7 +31,7 @@ self.addEventListener('push', (event) => {
   })());
 });
 
-const CACHE_VERSION = 'jeroud-shell-194';
+const CACHE_VERSION = 'jeroud-shell-195';
 const SHELL_ASSETS = [
   './',
   './index.html',
