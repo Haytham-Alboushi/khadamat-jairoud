@@ -2888,7 +2888,6 @@ body.assistant-mode .assistant-composer {
   outline: 3px solid color-mix(in srgb, var(--water) 58%, transparent);
   outline-offset: 3px;
 }
-
 :root[data-theme="dark"] #home-water-panel,
 :root[data-theme="dark"] #water-view .panel {
   background: linear-gradient(
@@ -2896,7 +2895,7 @@ body.assistant-mode .assistant-composer {
     color-mix(in srgb, var(--water-bg) 78%, var(--surface)) 0%,
     var(--surface) 76%
   );
-  border-color: color-mix(in srgb, var(--water) 27%, var(--line));
+  border-top-color: var(--water);
   box-shadow:
     0 14px 34px rgba(0, 0, 0, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.035);
@@ -2913,10 +2912,9 @@ body.assistant-mode .assistant-composer {
 :root[data-theme="dark"] #water-view .my-water-box,
 :root[data-theme="dark"] #water-view .water-my-card {
   background: color-mix(in srgb, var(--surface) 94%, var(--water));
-  border-color: color-mix(in srgb, var(--water) 24%, var(--line));
+  border-inline-start: 4px solid var(--water);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
 }
-
 @media (max-width: 420px) {
   #home-water-panel,
   #water-view .panel {
