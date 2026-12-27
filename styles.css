@@ -1039,13 +1039,15 @@ button, a {
   background: linear-gradient(180deg, var(--water-bg), var(--surface) 75%);
   border-top-color: #0284C7;
 }
-#home-water-panel {
-  border-top: 3px solid var(--water);
-  background: linear-gradient(180deg, var(--water-bg), var(--surface) 75%);
-}
 #home-pharmacy-panel {
   border-top: 3px solid var(--pharm);
-  background: linear-gradient(180deg, var(--pharm-bg), var(--surface) 75%);
+  background: linear-gradient(180deg,var(--pharm-bg),var(--surface) 75%);
+  border-top-color: #10B981;
+}
+#home-emergency-panel {
+  border-top: 3px solid var(--sos);
+  background: linear-gradient(180deg,var(--sos-bg),var(--surface) 75%);
+  border-top-color: #DC2626;
 }
 #home-emergency a, .quick-contacts a {
   min-height: 56px;
