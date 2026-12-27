@@ -18,7 +18,7 @@ self.addEventListener('push', (event) => {
     }
     await self.registration.showNotification(title, {
       body,
-      icon: './icons/icon-192.png',
+  icon: './icons/notif-icon.png',
       badge: './icons/badge-96.png',
      tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
       renotify: true,
@@ -31,7 +31,7 @@ self.addEventListener('push', (event) => {
   })());
 });
 
-const CACHE_VERSION = 'jeroud-shell-190';
+const CACHE_VERSION = 'jeroud-shell-191';
 const SHELL_ASSETS = [
   './',
   './index.html',
