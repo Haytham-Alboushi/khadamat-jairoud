@@ -19,7 +19,7 @@ self.addEventListener('push', (event) => {
     await self.registration.showNotification(title, {
       body,
   icon: './icons/notif-icon.png',
-      badge: './icons/badge-96.png',
+      badge: './icons/badge-v2.png',
      tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
       renotify: true,
       requireInteraction: true,
