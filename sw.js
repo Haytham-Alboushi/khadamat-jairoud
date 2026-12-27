@@ -24,7 +24,6 @@ self.addEventListener('push', (event) => {
       renotify: true,
       requireInteraction: true,
         vibrate:,
-      silent: false,
       dir: 'rtl',
       lang: 'ar',
       data: { url }
