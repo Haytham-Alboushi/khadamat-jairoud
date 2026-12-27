@@ -20,7 +20,7 @@ self.addEventListener('push', (event) => {
       body,
       icon: './icons/icon-192.png',
       badge: './icons/badge-96.png',
-      tag: msg.tag || 'jeroud',
+     tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
       renotify: true,
       requireInteraction: true,
       vibrate: [200, 100, 200],
@@ -31,7 +31,7 @@ self.addEventListener('push', (event) => {
   })());
 });
 
-const CACHE_VERSION = 'jeroud-shell-187';
+const CACHE_VERSION = 'jeroud-shell-188';
 const SHELL_ASSETS = [
   './',
   './index.html',
