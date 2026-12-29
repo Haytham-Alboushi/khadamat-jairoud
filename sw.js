@@ -10,20 +10,24 @@ self.addEventListener('push', (event) => {
   const url = msg.url || './#water';
 
   event.waitUntil((async () => {
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const visible = windows.filter((c) => c.url.startsWith(self.registration.scope) && c.visibilityState === 'visible');
-    if (visible.length) {
-      visible.forEach((c) => c.postMessage({ type: 'PUSH', title, body, url }));
-      return;
-    }
+    // إرسال تحديث للصفحة إن كانت مفتوحة، لكن بدون منع إشعار النظام
+    try {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      windows.forEach((c) => {
+        if (c.url.startsWith(self.registration.scope)) {
+          c.postMessage({ type: 'PUSH', title, body, url });
+        }
+      });
+    } catch {}
+
     await self.registration.showNotification(title, {
       body,
-  icon: './icons/notif-icon.png',
+      icon: './icons/notif-icon.png',
       badge: './icons/badge-v2.png',
-     tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
+      tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
       renotify: true,
       requireInteraction: true,
-      vibrate: new Array(200, 100, 200),
+      vibrate: [200, 100, 200],
       dir: 'rtl',
       lang: 'ar',
       data: { url }
@@ -31,7 +35,7 @@ self.addEventListener('push', (event) => {
   })());
 });
 
-const CACHE_VERSION = 'jeroud-shell-197';
+const CACHE_VERSION = 'jeroud-shell-198';
 const SHELL_ASSETS = [
   './',
   './index.html',
