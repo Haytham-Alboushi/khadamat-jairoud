@@ -3382,14 +3382,27 @@ if ($('status-bar')) {
       await refreshUI();
     });
 
-    // مزامنة الرمز عند كل فتح: تعيد تسجيل الجهاز إن تغير رمزه أو حُذف من الخادم
+    // مزامنة الرمز عند كل فتح + تجديد إجباري مرة واحدة لربط الرمز بـ sw.js الجديد
     if ('Notification' in window && 'serviceWorker' in navigator && Notification.permission === 'granted' && getSavedToken()) {
-      fetchToken().then(async (freshToken) => {
-        if (!freshToken) return;
-        if (await syncTokenWithWorker(freshToken, getSavedToken())) setSavedToken(freshToken);
-      }).catch(() => {});
+      (async () => {
+        const MIGRATION_KEY = 'jeroud-fcm-token-v2';
+        let needFresh = false;
+        try { needFresh = localStorage.getItem(MIGRATION_KEY) !== '1'; } catch {}
+        try {
+          const messaging = await ensureFcm();
+          if (needFresh) {
+            try { await messaging.deleteToken(); } catch {}
+          }
+          const freshToken = await fetchToken();
+          if (!freshToken) return;
+          const oldToken = getSavedToken();
+          if (await syncTokenWithWorker(freshToken, oldToken)) {
+            setSavedToken(freshToken);
+            if (needFresh) { try { localStorage.setItem(MIGRATION_KEY, '1'); } catch {} }
+          }
+        } catch {}
+      })();
     }
-
     refreshUI();
   })();
 
