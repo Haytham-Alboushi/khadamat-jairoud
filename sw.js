@@ -7,43 +7,31 @@ self.addEventListener('push', (event) => {
   const msg = { ...(payload.notification || {}), ...(payload.data || {}) };
   const title = msg.title || 'خدمات جيرود';
   const body = msg.body || 'تحديث جديد في مواعيد المياه أو الصيدليات.';
-  const url = msg.url || (msg.data && msg.data.url) || './#water';
+  const url = msg.url || './#water';
 
   event.waitUntil((async () => {
-    // إرسال تحديث للصفحة إن كانت مفتوحة (للإشعار الداخلي)
-    try {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      windows.forEach((c) => {
-        if (c.url.startsWith(self.registration.scope)) {
-          c.postMessage({ type: 'PUSH', title, body, url });
-        }
-      });
-    } catch {}
-
-    // إذا أرسل الخادم webpush.notification، Chrome يعرض الإشعار بنفسه — لا نكرر
-    if (msg._browserShows === '1') return;
-
-    // رسالة data-only: الـ SW يعرض الإشعار
-    try {
-      await self.registration.showNotification(title, {
-        body,
-        icon: './icons/notif-icon.png',
-        badge: './icons/badge-v2.png',
-        tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
-        renotify: true,
-        requireInteraction: true,
-        vibrate: [200, 100, 200],
-        dir: 'rtl',
-        lang: 'ar',
-        data: { url }
-      });
-    } catch (e) {
-      try { await self.registration.showNotification(title, { body, data: { url } }); } catch {}
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const visible = windows.filter((c) => c.url.startsWith(self.registration.scope) && c.visibilityState === 'visible');
+    if (visible.length) {
+      visible.forEach((c) => c.postMessage({ type: 'PUSH', title, body, url }));
+      return;
     }
+    await self.registration.showNotification(title, {
+      body,
+      icon: './icons/notif-icon.png',
+      badge: './icons/badge-v2.png',
+      tag: `${msg.tag || 'jeroud'}-${Date.now()}`,
+      renotify: true,
+      requireInteraction: true,
+      vibrate: new Array(200, 100, 200),
+      dir: 'rtl',
+      lang: 'ar',
+      data: { url }
+    });
   })());
 });
 
-const CACHE_VERSION = 'jeroud-shell-199';
+const CACHE_VERSION = 'jeroud-shell-197';
 const SHELL_ASSETS = [
   './',
   './index.html',
