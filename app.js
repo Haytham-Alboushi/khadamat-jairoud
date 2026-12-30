@@ -3331,8 +3331,12 @@ if ($('status-bar')) {
           return;
         }
 
-        statusEl.textContent = 'جارٍ تفعيل الإشعارات...';
+              statusEl.textContent = 'جارٍ تفعيل الإشعارات...';
         const oldToken = getSavedToken();
+        try {
+          const m = await ensureFcm();
+          await m.deleteToken();
+        } catch {}
         const token = await fetchToken();
         if (!token) throw new Error('NO_TOKEN');
 
